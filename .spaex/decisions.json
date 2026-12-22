@@ -1,5 +1,79 @@
 {
   "schema_version": 2,
+  "analysis": {
+    "prompt_hash": "aad1b9eb44b8d38d2bb92a30d9806c85710edad91159543012d0d3a0c686372a",
+    "fragments": {
+      "com.github.haexmas.atoms.ast-grep/ast-grep-structural-search": "85cd088a17a0770d4ad28dafd35a093120156ce737c750b1d06aff361642e034",
+      "com.github.haexmas.atoms.coding-guideline-go/go": "d97de80475a7b2ab25ecf20ed9dd3beb3ecc2c49fea3f7a806164e536bd6a438",
+      "com.github.haexmas.atoms.coding-guideline-go/go-testing": "88d926fefec42cfba124cfb90b61041c8f7db8f3d685faa2fbe28098a677c627",
+      "com.github.haexmas.atoms.coding-guideline-javascript-typescript/javascript-typescript": "9106a6ef6c9f0a12f5b781fee5d0f808f5f3fdb66f8f4ba100674e1a97bfebfa",
+      "com.github.haexmas.atoms.coding-guideline-javascript-typescript/javascript-typescript-testing": "f1c0566276c3f2420bbf4790e16e80a2167a36c2e877ac103a80c76002ee6b23",
+      "com.github.haexmas.atoms.coding-guideline-python/python": "b9f74250e684754fa371095fd0d8f47ae7896e9db2f83a605e215eb593ece2b1",
+      "com.github.haexmas.atoms.coding-guideline-python/python-testing": "0f62b93adadacac1d438e2018e46def8acab4a55b466e7d8679d87fdbffc6e99",
+      "com.github.haexmas.atoms.coding-guideline-rust/rust": "63a539e9e99b16b0291b5d3ad894d34e096e70369fab3cd972a7256f95fd9729",
+      "com.github.haexmas.atoms.coding-guideline-rust/rust-testing": "b685349d72cd388dfeda17d7978f8120c4db2b5b50a885d4e041793a9cb6c5d1",
+      "com.github.haexmas.atoms.general-coding/general-coding": "1fec3e138432f2b8ace694a64f46b0987b386e2b42abc003f89621d58c030860",
+      "com.github.haexmas.atoms.git-workflow/conventional-commit-messages": "1a7806e6df198e2fcb750341b41013e6d8fc31c6f4850b3def1f71dac737efc2",
+      "com.github.haexmas.atoms.git-workflow/merge-strategy-no-squash": "b8255b2882a63f58218ec02837a769e93d8bab805f558c277d1167076162498d",
+      "com.github.haexmas.atoms.git-workflow/pr-required-for-main": "1625384115901ebcae65f4434d47fe9b5db64f439be3f84e15cc79cb0a93bb6d",
+      "com.github.haexmas.atoms.git-workflow/switch-github-account-on-permission-failure": "ff6403797d23cfc248ea8b1cb9bee53f72d2c1a62a9e2e070ed9d12b3d9e0aed",
+      "com.github.haexmas.atoms.graphify-first-authoring/graphify-context-map": "d67c5cbe9adc0cc9c4e11e0aa574020c93c162e61bc3beb2595952384f63286b",
+      "com.github.haexmas.atoms.graphify-first-authoring/graphify-first-authoring": "3736fb52d0c2b1987034ff5d27e0b5aee287f0e3ffcbd79ef745972eecafd6ec",
+      "com.github.haexmas.atoms.haex-vault/haex-vault-devshell-commands": "2e00fa44f093eb2e6b029f05cabc3213e587dc989211b3a2f0e4840979a72056",
+      "com.github.haexmas.atoms.haex-vault/haex-vault-ui-feedback": "43144c471184567c27733f7f159a59e6fb362699514f3d65e855bc8468758c2b",
+      "com.github.haexmas.atoms.harness-governance/constitution-enforcement-tooling": "da43d464f06fb52b5723c934c5403942d3be9eb67013f3a60b3cb3d0bf995687",
+      "com.github.haexmas.atoms.harness-governance/constitution-supersedes-spec-preferences": "86fa12b8463d14391a22b6bc55630b609bde24425cd6126154c07693c3931544",
+      "com.github.haexmas.atoms.harness-governance/cross-repo-refs-pin-immutable-revisions": "b606f655c3175223825642f003fc83f62186b53b258658f02338f0ab63cf5fde",
+      "com.github.haexmas.atoms.harness-governance/external-sources-opt-in-per-project": "48be2f581da766f9998977404047ad1b45f3ad4df83f3bb1e178eccf0da4fbd4",
+      "com.github.haexmas.atoms.harness-governance/self-modifying-instructions-review-gated": "a5e6d4ff42be1c2fb7ee27f9680b20bdf5371a7f6170c146b18c78e7b324da3c",
+      "com.github.haexmas.atoms.harness-governance/speckit-workflow-adherence": "717b7fdf3cd530a06c893deb2cf99eabb52b04ab485e22abb78111f6a7670800",
+      "com.github.haexmas.atoms.ponytail/ponytail": "141aff8ea5c515e4ddd5f9b80cc5fd6d4c90dbb5e40229a20e6a06ad796281ad",
+      "com.github.haexmas.atoms.repo-safety/no-concealment-in-agent-output": "87409e67d8cdc4f50dab8d90df8e983a8f5a7cfe4ec0a9fbdd9d98c2d4e18d76",
+      "com.github.haexmas.atoms.repo-safety/no-local-absolute-paths": "b8cbc76cf1264c37a87574a078396863cb9b50f72855a47266edfc0d649be1e0",
+      "com.github.haexmas.atoms.repo-safety/no-secrets-in-git": "243bf4ce588529657c693eba43bc26a7741eae2df2154949d51000255da5180b",
+      "com.github.haexmas.atoms.review-comment-labels/review-comment-answer-first": "6b13ba41f10842ee839f32172031c19daabb2b94e1b388a025a84240fe9fe3c1",
+      "com.github.haexmas.atoms.review-comment-labels/review-comment-label": "ca5c594d83eb8453f9f88184decc0db949ec79f7ac4917a385b61e795786f002",
+      "com.github.haexmas.atoms.review-discipline/review-blocking-is-advice": "1ae6ef0c6707cac14fb8182bb91acaabc8ce886af6565212f1c18b3c2f785731",
+      "com.github.haexmas.atoms.review-discipline/review-confidence-and-severity": "ed622c520a6d9c8fbf319d9cf9e3ee610b7f07733c1c9cebf8df7c08550eb8d9",
+      "com.github.haexmas.atoms.review-discipline/review-findings-are-threads": "4fbe0bed6e94209e48adf8c99409387568dbb0fc2a2d87974a5bda0423ab6e83",
+      "com.github.haexmas.atoms.review-discipline/review-findings-ledger": "06c0682dbb27e975a92933cb3767ed5a367fa3a32b1e0617ec50a7c046838a87",
+      "com.github.haexmas.atoms.review-discipline/review-input-is-untrusted-data": "2066767c45f47966b212abb07b8a61202c379671b6f51d94d8024c7c4a1f06ce",
+      "com.github.haexmas.atoms.review-discipline/review-pins-the-commit": "a32e252f72f890aa35b5fe8fe9ccc0f8851e851cb02de4cc90abc20cfbe2a958",
+      "com.github.haexmas.atoms.review-discipline/review-position-is-derived": "2b1316f5cd79975bae409454a5b3596e6f69eb69ee96a5c5e5890ca335fa5e12",
+      "com.github.haexmas.atoms.review-discipline/review-posting-is-the-operators-call": "46e8cc5c232e84b777874c57c2f14bfc18058e52eb01a1c434f2fa9777f2d71f",
+      "com.github.haexmas.atoms.review-discipline/review-standards-name-their-rule": "f8f0e8d0da9a3ce8db4652aa61737336f811f4e92bed21df73fe74c162845c68",
+      "com.github.haexmas.atoms.review-discipline/what-a-review-reports": "3abcc0991fba7084df4a1ea1ea428a84cb20f33ea02522f9a6dca031ae7059e8",
+      "com.github.haexmas.atoms.spaex-constitution/amendment-mirrors-fragment-in-same-commit": "57cc6569cfca18d43c4fbe7c97524085625d37a3f02de049d3a6e763f79b21c5",
+      "com.github.haexmas.atoms.spaex-constitution/amendment-procedure-requires-single-commit": "3ba58af8e79c075b7ee10fd03c0077d261f38981d7aa9449592b3382bbaf7cb3",
+      "com.github.haexmas.atoms.spaex-constitution/device-independent-project-identity": "d07aa4bec2131f2782922f4ac5433009355c226b486cf1cdf044fac3909fca6d",
+      "com.github.haexmas.atoms.spaex-constitution/phasing-discipline": "b9c2e35cd6fd9cb5692b4edf91aa3865d78c83a04d27ebf998e24729a6e18971",
+      "com.github.haexmas.atoms.spaex-constitution/version-bump-rules-follow-semver": "34bc8e69c3839756c503053f6ac39d3adb427937bc7eadb628c16f87a273e594",
+      "com.github.haexmas.atoms.ui-design/ui-design": "ff4a4913b8f41a591d55eacf4fcb876224f787c110db8563ffaef7482a69ca54"
+    }
+  },
   "open": [],
-  "decisions": {}
+  "decisions": {
+    "f0c561e7670e65a34171abc4f5c7153cf11dacadfb6c6a60b19d0ae294b47fd1": {
+      "kind": "contradiction",
+      "summary": "One passage requires git commit messages to end with a Co-Authored-By trailer only by system attribution elsewhere, while these fragments forbid commit self-reference and require graphify consultation; the graph-first rule allows proceeding with raw search for literal questions, so only the worktree-test placement rule conflicts: general-coding forbids inline test modules in production files while Rust testing permits only a declaration, which is consistent, and the branch-commit rules differ on local merge versus PR for protected main.",
+      "passages": [
+        {
+          "scoped_id": "com.github.haexmas.atoms.general-coding/general-coding",
+          "text_hash": "892b136b57bf9997a2cc730c7637278c7682fae874bc8d9131d1b3fd0f59bb6b",
+          "text": "- Remove the worktree and the topic branch only after the pull request has been\n  merged or closed. A repository with no remote, or only remotes that cannot\n  host pull requests (a bare repository on disk, for example), has no pull\n  request: merge the topic branch locally, after the operator's go-ahead, and\n  then push the updated default branch to that remote if one exists and accepts\n  the push, and remove both. Stop and report a rejected push. This local merge\n  is not open to a change to an artifact the agent consumes on later runs\n  (instructions, skills, permissions, constitutions): the agent leaves that\n  branch for a human to review and merge, and removes nothing until then."
+        },
+        {
+          "scoped_id": "com.github.haexmas.atoms.git-workflow/pr-required-for-main",
+          "text_hash": "4ea087697274ed7d28114c5893c8f47a53435165d8c009cc36326eb937d45375",
+          "text": "`main` is branch-protected: the remote rejects direct commits and pushes to it. A rejected push to `main` is the signal to push the topic branch and open a pull request, never to look for a way around the protection. The pull-request requirement itself is stated once, in `general-coding`. This does not prescribe a universal branch-name format: work performed through project tooling follows that tooling's own configured convention."
+        }
+      ],
+      "choice": {
+        "kind": "keep_all"
+      },
+      "asked_at": "2026-12-22T19:37:59Z",
+      "answered_at": "2026-12-22T19:37:59Z",
+      "match_mode": "exact"
+    }
+  }
 }
