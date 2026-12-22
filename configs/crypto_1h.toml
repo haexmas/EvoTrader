@@ -1,0 +1,65 @@
+# Referenz-Konfiguration fuer 24/7 Krypto-Perpetuals auf H1 (hoehere Volatilitaet & Taker-Gebuehren)
+
+[data]
+path = ""
+extra_train_paths = []
+synthetic_mode = "generic"
+synthetic_bars = 16000
+pip_size = 0.01
+seed = 42
+
+[policy]
+n_hidden = 16
+use_time_features = false
+deadband = 0.05
+evolve_deadband = false
+
+[execution]
+fee_rate = 0.0006
+slippage_rate = 0.0003
+use_dataset_spread = false
+rollover_start_hour_utc = -1
+rollover_end_hour_utc = -1
+rollover_spread_mult = 1.0
+swap_hour_utc = -1
+swap_long_daily = 0.0
+swap_short_daily = 0.0
+triple_swap_weekday = -1
+flatten_friday_hour_utc = -1
+
+[fitness]
+alpha_out = 0.75
+kappa_dd = 0.50
+eps0 = 0.02
+d_tol = 0.05
+lambda_dd = 12.0
+tau_free = 0.08
+lambda_l1 = 0.30
+lambda_turn = 25.0
+n_min = 15
+lambda_min = 2.0
+lambda_w = 0.01
+
+[optimizer]
+kind = "cma_custom"
+pop_size = 80
+n_generations = 45
+sigma0 = 0.50
+diagonal_gens = 30
+n_seeds = 3
+stagnation_gens = 0
+ipop_factor = 1.5
+
+[walk_forward]
+warmup_bars = 120
+train_bars = 5500
+val_bars = 1500
+test_bars = 1500
+step_bars = 1500
+purge_bars = 120
+episode_len = 500
+episodes_per_gen = 12
+validation_anchor_eps = 20
+checkpoint_every = 5
+ensemble_size = 5
+min_ensemble_dist = 0.035

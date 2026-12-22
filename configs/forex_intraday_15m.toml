@@ -1,0 +1,66 @@
+# Vorkalibriertes Setup fuer M15-Intraday-Forex (nur fuer engste ECN-Konten auf EUR/USD oder USD/JPY empfohlen)
+# Auf M15 ist das Spread-zu-ATR-Verhaeltnis deutlich haerter -> hoehere Deadband & strengere Turnover-Bremse.
+
+[data]
+path = ""
+extra_train_paths = []
+synthetic_mode = "forex"
+synthetic_bars = 24000
+pip_size = 0.0001
+seed = 7
+
+[policy]
+n_hidden = 10
+use_time_features = true
+deadband = 0.10
+evolve_deadband = true
+
+[execution]
+fee_rate = 0.00007
+slippage_rate = 0.00004
+use_dataset_spread = true
+rollover_start_hour_utc = 21
+rollover_end_hour_utc = 23
+rollover_spread_mult = 3.0
+swap_hour_utc = 22
+swap_long_daily = -0.00002
+swap_short_daily = -0.00001
+triple_swap_weekday = 2
+flatten_friday_hour_utc = 20
+
+[fitness]
+alpha_out = 0.75
+kappa_dd = 0.60
+eps0 = 0.0035
+d_tol = 0.010
+lambda_dd = 30.0
+tau_free = 0.035
+lambda_l1 = 0.35
+lambda_turn = 40.0
+n_min = 12
+lambda_min = 2.0
+lambda_w = 0.02
+
+[optimizer]
+kind = "cma_custom"
+pop_size = 80
+n_generations = 45
+sigma0 = 0.45
+diagonal_gens = -1           # Dauerhaft sep-CMA-ES auf stark verrauschten M15-Daten
+n_seeds = 3
+stagnation_gens = 18
+ipop_factor = 1.5
+
+[walk_forward]
+warmup_bars = 160
+train_bars = 9000
+val_bars = 2000
+test_bars = 2000
+step_bars = 2000
+purge_bars = 160
+episode_len = 600
+episodes_per_gen = 14
+validation_anchor_eps = 20
+checkpoint_every = 5
+ensemble_size = 5
+min_ensemble_dist = 0.035

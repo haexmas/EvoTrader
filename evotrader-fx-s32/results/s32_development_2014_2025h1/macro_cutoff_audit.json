@@ -1,0 +1,99 @@
+{
+  "cutoff_exclusive": "2025-07-01",
+  "rate_calendar_lag_days": 8,
+  "tff_delay_days": 7,
+  "bis_rates": {
+    "USD": {
+      "rows": 25925,
+      "first_obs": "1954-07-01",
+      "last_obs": "2025-06-22",
+      "last_available": "2025-06-30"
+    },
+    "EUR": {
+      "rows": 9638,
+      "first_obs": "1999-01-01",
+      "last_obs": "2025-06-22",
+      "last_available": "2025-06-30"
+    },
+    "GBP": {
+      "rows": 23125,
+      "first_obs": "1946-01-01",
+      "last_obs": "2025-06-20",
+      "last_available": "2025-06-28"
+    },
+    "JPY": {
+      "rows": 24562,
+      "first_obs": "1946-01-01",
+      "last_obs": "2025-06-20",
+      "last_available": "2025-06-28"
+    },
+    "AUD": {
+      "rows": 12470,
+      "first_obs": "1976-04-07",
+      "last_obs": "2025-06-20",
+      "last_available": "2025-06-28"
+    },
+    "CAD": {
+      "rows": 16874,
+      "first_obs": "1960-07-27",
+      "last_obs": "2025-06-20",
+      "last_available": "2025-06-28"
+    },
+    "CHF": {
+      "rows": 20674,
+      "first_obs": "1946-01-01",
+      "last_obs": "2025-06-20",
+      "last_available": "2025-06-28"
+    },
+    "NZD": {
+      "rows": 12068,
+      "first_obs": "1985-01-04",
+      "last_obs": "2025-06-20",
+      "last_available": "2025-06-28"
+    }
+  },
+  "cftc_tff": {
+    "EUR": {
+      "rows": 968,
+      "first_report": "2006-12-05",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    },
+    "JPY": {
+      "rows": 968,
+      "first_report": "2006-12-05",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    },
+    "GBP": {
+      "rows": 968,
+      "first_report": "2006-12-05",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    },
+    "CHF": {
+      "rows": 968,
+      "first_report": "2006-12-05",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    },
+    "CAD": {
+      "rows": 968,
+      "first_report": "2006-12-05",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    },
+    "AUD": {
+      "rows": 968,
+      "first_report": "2006-12-05",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    },
+    "NZD": {
+      "rows": 965,
+      "first_report": "2006-12-26",
+      "last_report": "2025-06-17",
+      "last_available": "2025-06-24"
+    }
+  }
+}

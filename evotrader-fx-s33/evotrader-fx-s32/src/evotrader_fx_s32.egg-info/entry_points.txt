@@ -1,0 +1,6 @@
+[console_scripts]
+evotrader-s32-fetch = evotrader_fx_s32.macro_fetchers:main
+evotrader-s32-run = evotrader_fx_s32.walk_forward:main
+evotrader-s33a-cost-audit = evotrader_fx_s32.frozen_cost_audit:main
+evotrader-s33b-ablations = evotrader_fx_s32.ablation_suite:main
+evotrader-s33c-universe-check = evotrader_fx_s32.universe_readiness:main

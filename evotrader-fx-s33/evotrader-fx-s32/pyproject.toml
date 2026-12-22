@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evotrader-fx-s32"
+version = "0.2.0"
+description = "S-0032 / S-0033 G10 FX 10:00-NY Hysteresis + Preregistered Broker Cost/Swap Audit & Controlled Ablation Suite"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.10",
+    "scikit-learn>=1.2",
+    "tabulate>=0.9",
+]
+
+[project.optional-dependencies]
+jit = ["numba>=0.58"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+evotrader-s32-fetch = "evotrader_fx_s32.macro_fetchers:main"
+evotrader-s32-run = "evotrader_fx_s32.walk_forward:main"
+evotrader-s33a-cost-audit = "evotrader_fx_s32.frozen_cost_audit:main"
+evotrader-s33b-ablations = "evotrader_fx_s32.ablation_suite:main"
+evotrader-s33c-universe-check = "evotrader_fx_s32.universe_readiness:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

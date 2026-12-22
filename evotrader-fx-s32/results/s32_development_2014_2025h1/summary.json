@@ -1,0 +1,157 @@
+{
+  "research_id": "S-0032",
+  "cutoff_exclusive": "2025-07-01",
+  "holdout_prices_or_macro_loaded": false,
+  "currencies": [
+    "EUR",
+    "GBP",
+    "AUD",
+    "NZD",
+    "CAD",
+    "CHF",
+    "JPY"
+  ],
+  "pairs": [
+    "EURUSD",
+    "GBPUSD",
+    "AUDUSD",
+    "NZDUSD",
+    "USDCAD",
+    "USDCHF",
+    "USDJPY"
+  ],
+  "preflight": {
+    "max_panel_date": "2025-06-27",
+    "shock_ts_utc": "2016-03-25T14:00:00+00:00",
+    "checked_prefix_days": 2403,
+    "changed_feature_values_before_or_at_shock": 0,
+    "changed_stress_values_before_or_at_shock": 0,
+    "max_abs_net_usd_exposure": 0.0,
+    "max_gross_exposure": 1.0,
+    "costless_max_abs_error": 0.0,
+    "pass": true
+  },
+  "arms": {
+    "RIDGE_TFF_BIS_REF": {
+      "oos_days": 2981,
+      "oos_weeks": 600,
+      "rebalance_days": 420,
+      "active_day_share": 1.0,
+      "flat_day_share": 0.0,
+      "mean_gross_exposure": 1.0,
+      "mean_daily_l1_turnover": 0.09677960415967796,
+      "mean_gross_bps_week": 2.725417034800705,
+      "mean_cost_bps_week": 0.3539441991486314,
+      "mean_net_bps_week": 2.371472835652074,
+      "ci95_block_boot_bps_week": [
+        -1.5871035651980971,
+        6.350182085599558
+      ],
+      "paired_random_net_bps_week": -0.440249853968383,
+      "excess_over_random_bps_week": 2.811722689620457,
+      "weekly_sharpe": 0.33800012411547115,
+      "t_week_net": 1.1481293342219128,
+      "t_week_excess": 1.299927858463312,
+      "p_value_one_sided": 0.12568674200476315,
+      "dsr_series_k2": 0.7368483699108459,
+      "dsr_project_cumulative": 0.050098234496809474,
+      "k_project_used": 208,
+      "profitable_folds": 9,
+      "total_folds": 12,
+      "profitable_fold_share": 0.75,
+      "median_fold_net_bps_week": 0.9057979832897088,
+      "worst_fold_net_bps_week": -5.794862933235714,
+      "total_return_pct": 14.41016241639348,
+      "max_drawdown": 0.0916092865199718,
+      "stress_tests": {
+        "cost_0_00x": {
+          "mean_net_bps_week": 2.725417034800705,
+          "weekly_sharpe": 0.38845773600426137,
+          "total_return_pct": 16.86530652234921
+        },
+        "cost_1_25x": {
+          "mean_net_bps_week": 2.2829873021855183,
+          "weekly_sharpe": 0.3253823789786189,
+          "total_return_pct": 13.804447809933574
+        },
+        "cost_1_50x": {
+          "mean_net_bps_week": 2.194501975246025,
+          "weekly_sharpe": 0.31276365605261897,
+          "total_return_pct": 13.201927888484555
+        },
+        "cost_1_25x_plus_50bps_carry_haircut": {
+          "mean_net_bps_week": 1.3243720371531245,
+          "weekly_sharpe": 0.18876949616327549,
+          "total_return_pct": 7.444528086240765
+        }
+      },
+      "passes_s32_registered_gates": false,
+      "unlocks_post_2025_07_holdout": false
+    },
+    "EVO_CMA_HYSTERESIS": {
+      "oos_days": 2981,
+      "oos_weeks": 600,
+      "rebalance_days": 917,
+      "active_day_share": 1.0,
+      "flat_day_share": 0.0,
+      "mean_gross_exposure": 0.7488426702448842,
+      "mean_daily_l1_turnover": 0.06732640053673264,
+      "mean_gross_bps_week": 2.5877832599275843,
+      "mean_cost_bps_week": 0.25055857748934063,
+      "mean_net_bps_week": 2.3372246824382437,
+      "ci95_block_boot_bps_week": [
+        -0.5383424900986036,
+        5.127281778153459
+      ],
+      "paired_random_net_bps_week": 0.0034129227611886153,
+      "excess_over_random_bps_week": 2.333811759677055,
+      "weekly_sharpe": 0.4727616798678834,
+      "t_week_net": 1.6058915782140717,
+      "t_week_excess": 1.5541553125205028,
+      "p_value_one_sided": 0.05441237644605812,
+      "dsr_series_k2": 0.865221184822885,
+      "dsr_project_cumulative": 0.11666991209912353,
+      "k_project_used": 208,
+      "profitable_folds": 9,
+      "total_folds": 12,
+      "profitable_fold_share": 0.75,
+      "median_fold_net_bps_week": 2.5633341897030677,
+      "worst_fold_net_bps_week": -4.363952817526807,
+      "total_return_pct": 14.616044310271192,
+      "max_drawdown": 0.06170739039577977,
+      "stress_tests": {
+        "cost_0_00x": {
+          "mean_net_bps_week": 2.5877832599275843,
+          "weekly_sharpe": 0.523246068130677,
+          "total_return_pct": 16.351403780962116
+        },
+        "cost_1_25x": {
+          "mean_net_bps_week": 2.274585784914814,
+          "weekly_sharpe": 0.46012935262275245,
+          "total_return_pct": 14.186251935938987
+        },
+        "cost_1_50x": {
+          "mean_net_bps_week": 2.211947186129315,
+          "weekly_sharpe": 0.44749288782377644,
+          "total_return_pct": 13.758066498875078
+        },
+        "cost_1_25x_plus_50bps_carry_haircut": {
+          "mean_net_bps_week": 1.5563300811819336,
+          "weekly_sharpe": 0.31490364577608265,
+          "total_return_pct": 9.370910123958055
+        }
+      },
+      "passes_s32_registered_gates": false,
+      "unlocks_post_2025_07_holdout": false
+    }
+  },
+  "paired_cma_minus_ridge_bps_week": {
+    "weeks": 600,
+    "mean_delta_bps_week": -0.03424815321383022,
+    "ci95_block_boot_bps_week": [
+      -3.0937577124099773,
+      3.062814092660963
+    ]
+  },
+  "decision": "NO_GO_DO_NOT_OPEN_HOLDOUT"
+}
