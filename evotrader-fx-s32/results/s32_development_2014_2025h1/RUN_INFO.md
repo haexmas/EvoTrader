@@ -20,11 +20,11 @@ Der Holdout bleibt geschlossen. Es wurde kein Nachoptimieren anhand dieser Ergeb
 Aus dem S-0032-Projektordner mit den installierten Projekt-Abhängigkeiten und Zugriff auf FWBG:
 
 ```bash
-FWBG_WORKSPACE=/home/haex/fwbg \
-PYTHONPATH=/home/haex/Projekte/fwbg/src:$PWD/src \
-uv run --project /home/haex/Projekte/fwbg python scripts/run_s32_study.py \
-  --dukascopy-dir /home/haex/fwbg/data/evotrader/dukascopy_fx20y_preholdout \
-  --macro-dir /home/haex/fwbg/data/evotrader/fx_s32_macro \
+FWBG_WORKSPACE=<path-to-fwbg-workspace> \
+PYTHONPATH=<path-to-fwbg>/src:$PWD/src \
+uv run --project <path-to-fwbg> python scripts/run_s32_study.py \
+  --dukascopy-dir $FWBG_WORKSPACE/data/evotrader/dukascopy_fx20y_preholdout \
+  --macro-dir $FWBG_WORKSPACE/data/evotrader/fx_s32_macro \
   --output-dir results/s32_development_2014_2025h1 \
   --prior-project-arms 206
 ```

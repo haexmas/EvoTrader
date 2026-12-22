@@ -162,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--data-dir",
         type=str,
-        default="/home/haex/fwbg/data/evotrader/dukascopy_g10_preholdout",
+        default="data/evotrader/dukascopy_g10_preholdout",
         help="Ordner mit den 28 `<PAIR>_HOUR_1.csv`-Dateien.",
     )
     parser.add_argument("--out-dir", type=str, default="results/stage0_2007_2013")

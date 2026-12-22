@@ -33,4 +33,4 @@ Version 2 behält den Random-Ertrag als Diagnose, prüft aber stattdessen, dass 
 - `evotrader-eurusd-20y-stage0-preflight-v2.zip`: korrigierter Quellcode, README und Tests.
 - `evotrader_fx20y_stage0_S-0027_preflight-v2_results.zip`: vollständiger Bericht, Fold-/Feature-CSV, Konfiguration und ursprünglicher Preflight-Fehler.
 
-Die 142-MB-Marktdaten liegen privat unter `/home/haex/fwbg/data/evotrader/dukascopy_fx20y_stage0` und sind nicht im ZIP.
+Die 142-MB-Marktdaten liegen privat unter `$FWBG_WORKSPACE/data/evotrader/dukascopy_fx20y_stage0` und sind nicht im ZIP.

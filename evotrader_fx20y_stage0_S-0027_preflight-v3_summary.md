@@ -23,4 +23,4 @@ Die separaten, in der angehängten Notiz skizzierten DSR- und pfadgleichen Exces
 - `evotrader_eurusd_20y_stage0_v3.zip`: Quellcode, README und vier Tests.
 - `evotrader_fx20y_stage0_S-0027_preflight-v3_results.zip`: vollständige Reports, CSVs und Prüfergebnisse.
 
-Die 142-MB-Marktdaten liegen privat unter `/home/haex/fwbg/data/evotrader/dukascopy_fx20y_stage0`; sie sind nicht im ZIP.
+Die 142-MB-Marktdaten liegen privat unter `$FWBG_WORKSPACE/data/evotrader/dukascopy_fx20y_stage0`; sie sind nicht im ZIP.
