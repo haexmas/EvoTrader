@@ -1,0 +1,7 @@
+.envrc.local
+*.zip
+__pycache__/
+*.pyc
+.venv/
+
+graphify-out/

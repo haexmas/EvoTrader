@@ -1,0 +1,9 @@
+currency,pair,bis_area_code,dukascopy_h1_present,dukascopy_first_date,dukascopy_10ny_days,spread_10ny_median_bps,spread_10ny_p90_bps,bis_cached_csv_present,tff_cached_csv_present,cftc_tff_status,requires_real_forward_or_swap_feed
+NOK,USDNOK,NO,False,missing,0,,,False,False,Kein liquider CME-TFF-Kontrakt,True
+SEK,USDSEK,SE,False,missing,0,,,False,False,Kein liquider CME-TFF-Kontrakt,True
+MXN,USDMXN,MX,False,missing,0,,,False,False,CME Mexican Peso (095741) in CFTC TFF verfuegbar,True
+BRL,USDBRL,BR,False,missing,0,,,False,False,CME Brazilian Real (102741) in CFTC TFF (NDF-Abrechnung beachten),True
+ZAR,USDZAR,ZA,False,missing,0,,,False,False,CME South African Rand (122741) mit duennerem Open Interest,True
+PLN,USDPLN,PL,False,missing,0,,,False,False,Kein liquider CME-TFF-Kontrakt,True
+CZK,USDCZK,CZ,False,missing,0,,,False,False,Kein liquider CME-TFF-Kontrakt,True
+SGD,USDSGD,SG,False,missing,0,,,False,False,Kein liquider CME-TFF-Kontrakt,True

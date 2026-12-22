@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evotrader-fx20y"
+version = "0.2.0"
+description = "20-Jahres-EURUSD-Pipeline (28-Paar-G10-Sensor, DST-exakte Sessions, kausales Stunden-Spread-Modell) & explorative Stufe-0-Sandbox (2007-2013)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+jit = ["numba>=0.58"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+evotrader-stage0 = "evotrader_fx20y.stage0_sandbox:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

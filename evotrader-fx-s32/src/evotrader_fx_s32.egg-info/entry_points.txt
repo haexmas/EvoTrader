@@ -1,0 +1,3 @@
+[console_scripts]
+evotrader-s32-fetch = evotrader_fx_s32.macro_fetchers:main
+evotrader-s32-run = evotrader_fx_s32.walk_forward:main

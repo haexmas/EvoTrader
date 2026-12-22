@@ -1,0 +1,69 @@
+# Vorkalibriertes Setup fuer liquide Forex-Majors auf H1 (z. B. EUR/USD, USD/JPY, GBP/USD)
+# 1 Handelsjahr auf H1 entspricht ca. 252 * 24 = 6.048 Kerzen.
+
+[data]
+# Einzeldatei (CSV/Parquet/MT5-Export) oder leer lassen fuer realistischen 24/5-Forex-Synthetik-Benchmark
+path = ""
+# Optional: Liste mehrerer Paare fuer Cross-Pair-Generalisierung, z. B. ["data/EURUSD_H1.csv", "data/GBPUSD_H1.csv"]
+extra_train_paths = []
+synthetic_mode = "forex"
+synthetic_bars = 18000
+pip_size = 0.0001
+seed = 42
+
+[policy]
+n_hidden = 12                # Kompakteres Netz (16 -> 12 -> 3 = 243 Gewichte) reduziert FX-Overfitting
+use_time_features = true     # Fuegt zyklische UTC-Stunden (sin/cos) fuer London/NY/Asien-Sessions hinzu
+deadband = 0.06              # Basis-Hysterese gegen Rausch-Umschaltungen
+evolve_deadband = true       # CMA-ES optimiert die Trägheitsschwelle als eigenes Gen mit
+
+[execution]
+fee_rate = 0.00007           # ~0.7 bps je Seite (~1.4 bps = ~1.5 Pips Round-Turn auf EUR/USD ECN/RAW)
+slippage_rate = 0.00003      # ~0.3 bps Basis-Slippage * (ATR_14 / ATR_100)
+use_dataset_spread = true    # Nutzt echte <SPREAD>-Spalte falls im MT5-Export vorhanden, sonst fee_rate
+rollover_start_hour_utc = 21 # Rollover-Fenster mit ausgeweitetem Spread (21:00 - 23:00 UTC)
+rollover_end_hour_utc = 23
+rollover_spread_mult = 2.5   # 2.5-facher Spread waehrend der illiquiden Rollover-Stunde
+swap_hour_utc = 22           # Stunde der taeglichen Tom-Next-Swap-Buchung
+swap_long_daily = -0.00002   # -0.2 bps pro Nacht Long-Carry (an konkretes Zinspaar anpassen)
+swap_short_daily = -0.00001  # -0.1 bps pro Nacht Short-Carry
+triple_swap_weekday = 2      # Mittwoch (Mo=0 .. So=6) dreifacher Swap wegen T+2 Valuta
+flatten_friday_hour_utc = 20 # Stellt Freitags ab 20:00 UTC glatt (Schutz vor Wochenend-Gaps; -1 deaktiviert)
+
+[fitness]
+# Auf 1x ungehebeltes FX-Nominal kalibriert (1.5 % ungehebelt entspricht 15 % bei 10x Hebel)
+alpha_out = 0.75
+kappa_dd = 0.60
+eps0 = 0.005                 # 0.50 % (50 bps) Risiko-Boden passend zu monatlicher FX-Schwankungsbreite
+d_tol = 0.015                # 1.50 % ungehebelte Drawdown-Toleranz vor quadratischer Zusatzstrafe
+lambda_dd = 25.0
+tau_free = 0.06              # Ca. ein Positionswechsel alle ~16-17 Stunden gebuehrenfrei von Zusatzstrafe
+lambda_l1 = 0.25
+lambda_turn = 30.0
+n_min = 12                   # Mindestens 12 Trades pro 500-Stunden-Episode (~1 Monat)
+lambda_min = 2.0
+lambda_w = 0.015
+
+[optimizer]
+kind = "cma_custom"          # "cma_custom", "cma_pycma" oder "ga"
+pop_size = 80
+n_generations = 45
+sigma0 = 0.50
+diagonal_gens = 30           # 30 Gen. schnelles sep-CMA-ES, danach Voll-Kovarianz-Feintuning
+n_seeds = 3                  # Unabhaengige Seeds pro Fold fuer stabiles Mehrheits-Ensemble
+stagnation_gens = 18         # IPOP-Restart bei 18 Generationen ohne Verbesserung (0 = aus)
+ipop_factor = 1.5            # Populations-Faktor nach einem Restart
+
+[walk_forward]
+warmup_bars = 120
+train_bars = 6000            # ~1 Jahr H1-Kerzen
+val_bars = 1500              # ~3 Monate Anker-Validierung
+test_bars = 1500             # ~3 Monate echtes Out-of-Sample
+step_bars = 1500             # Quartalsweise weiterrollen
+purge_bars = 120             # ~5 Handelstage Sicherheitsabstand zwischen Fenstern
+episode_len = 500            # ~1 Handelsmonat pro Trainings-Episode
+episodes_per_gen = 12
+validation_anchor_eps = 20
+checkpoint_every = 5
+ensemble_size = 5
+min_ensemble_dist = 0.035
