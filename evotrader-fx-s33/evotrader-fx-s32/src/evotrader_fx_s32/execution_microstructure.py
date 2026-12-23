@@ -10,6 +10,7 @@ from evotrader_fx_s32.panel_builder import (
     EXEC_PAIRS,
     HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
     NY_TZ,
+    _read_cutoff_bounded_h1_csv,
 )
 
 
@@ -24,6 +25,9 @@ class ExecutionMicrostructureArrays:
     ccy_rate_pct: np.ndarray                  # (T, C) kausaler BIS-Zins der Fremdwaehrung in % p.a.
     usd_rate_pct: np.ndarray                  # (T,) kausaler BIS-Zins des USD in % p.a.
     spot_rollover_nights: np.ndarray          # (T, C) exakte T+2 (Mi 3x) bzw. T+1 (USDCAD Do 3x) Swap-Naechte
+    terminal_exit_half_spread_rel: np.ndarray  # (C,) spread on final panel exit day
+    terminal_exit_delayed_half_spread_rel: np.ndarray  # (C,) 11:00 NY spread on final exit day
+    terminal_exit_range_rel: np.ndarray        # (C,) range on final panel exit day
 
 
 def _spot_value_date(trade_dates_d: np.ndarray, settle_bday_lag: int) -> np.ndarray:
@@ -62,9 +66,7 @@ def extract_execution_microstructure(
         pair, orient = spec_map[ccy]
         orientations[j] = float(orient)
         csv_p = dukascopy_dir / f"{pair}_HOUR_1.csv"
-        df = pd.read_csv(csv_p, usecols=lambda c: c in ("T", "O", "H", "L", "C", "S"))
-        df["ts_utc"] = pd.to_datetime(df["T"], utc=True)
-        df = df.loc[(df["ts_utc"] + pd.Timedelta(hours=1)) <= cutoff_utc].sort_values("ts_utc").drop_duplicates("ts_utc", keep="last")
+        df = _read_cutoff_bounded_h1_csv(csv_p, cutoff_utc)
         ny_loc = df["ts_utc"].dt.tz_convert(NY_TZ).dt.tz_localize(None)
         df["ny_day"] = ny_loc.dt.floor("D")
         df["ny_hour"] = ny_loc.dt.hour
@@ -131,4 +133,7 @@ def extract_execution_microstructure(
         ccy_rate_pct=np.nan_to_num(ccy_r_mat, nan=0.0),
         usd_rate_pct=np.nan_to_num(usd_r, nan=0.0),
         spot_rollover_nights=rollover_nights,
+        terminal_exit_half_spread_rel=worst_half_sp[-1],
+        terminal_exit_delayed_half_spread_rel=sp_11ny[-1],
+        terminal_exit_range_rel=range_10_11[-1],
     )

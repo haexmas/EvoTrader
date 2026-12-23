@@ -197,6 +197,7 @@ def evaluate_weight_path(
     cost_mult: float = 1.0,
     annual_carry_haircut: float = 0.0,  # 0.005 charges 50 bps/year per unit of gross portfolio exposure
     liquidate_at_end: bool = True,
+    exit_half_spread_rel: np.ndarray | None = None,
 ):
     """
     Bewertet einen beliebigen Pfad von Zielgewichten `weights` umsatzgenau:
@@ -241,12 +242,16 @@ def evaluate_weight_path(
             prev_w[c] = w_c
 
         if liquidate_at_end and (j == n_steps - 1):
-            t_exit = min(half_spread_rel.shape[0] - 1, t + 1)
             for c in range(n_ccy):
                 aw = abs(prev_w[c])
                 if aw > 0.0:
                     to_step += aw
-                    tc_step += aw * (half_spread_rel[t_exit, c] + commission_per_side) * cost_mult
+                    exit_spread = (
+                        exit_half_spread_rel[c]
+                        if exit_half_spread_rel is not None
+                        else half_spread_rel[min(half_spread_rel.shape[0] - 1, t + 1), c]
+                    )
+                    tc_step += aw * (exit_spread + commission_per_side) * cost_mult
 
         gr = sp_step + ca_step
         nr = gr - tc_step

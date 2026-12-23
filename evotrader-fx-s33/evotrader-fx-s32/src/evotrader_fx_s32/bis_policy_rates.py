@@ -24,12 +24,34 @@ BIS_AREA_MAP: dict[str, str] = {
 AREA_TO_CCY: dict[str, str] = {v: k for k, v in BIS_AREA_MAP.items()}
 
 # Standard-Endpunkte des BIS Data Portals (zu pruefen bei Portal-Updates; lokaler CSV/ZIP-Drop-in wird vorrangig genutzt)
-BIS_CANDIDATE_URLS: tuple[str, ...] = (
-    "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.US+XM+GB+JP+AU+CA+CH+NZ?startPeriod=2005-01-01&endPeriod=2025-06-27&format=csv",
-    "https://stats.bis.org/api/v1/data/WS_CBPOL/D.US+XM+GB+JP+AU+CA+CH+NZ?startPeriod=2005-01-01&endPeriod=2025-06-27&format=csv",
-    "https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip",
-    "https://data.bis.org/static/bulk/WS_CBPOL_csv_col.zip",
-)
+def build_bis_candidate_urls(cutoff_exclusive: pd.Timestamp) -> tuple[str, ...]:
+    end_period = (pd.Timestamp(cutoff_exclusive) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    series = "D.US+XM+GB+JP+AU+CA+CH+NZ"
+    return (
+        "https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/"
+        f"{series}?startPeriod=2005-01-01&endPeriod={end_period}&format=csv",
+        "https://stats.bis.org/api/v1/data/WS_CBPOL/"
+        f"{series}?startPeriod=2005-01-01&endPeriod={end_period}&format=csv",
+        "https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip",
+        "https://data.bis.org/static/bulk/WS_CBPOL_csv_col.zip",
+    )
+
+
+BIS_CANDIDATE_URLS: tuple[str, ...] = build_bis_candidate_urls(HOLDOUT_CUTOFF_EXCLUSIVE)
+
+
+def _bis_cache_covers_cutoff(
+    frames: dict[str, pd.DataFrame], cutoff_exclusive: pd.Timestamp
+) -> bool:
+    if pd.Timestamp(cutoff_exclusive) <= HOLDOUT_CUTOFF_EXCLUSIVE:
+        return True
+    required_last_available = pd.Timestamp(cutoff_exclusive) - pd.Timedelta(days=15)
+    return all(
+        ccy in frames
+        and not frames[ccy].empty
+        and pd.to_datetime(frames[ccy]["available_date"]).max() >= required_last_available
+        for ccy in BIS_AREA_MAP
+    )
 
 
 def compute_rate_available_date(obs_dates: pd.Series, calendar_lag_days: int = 8) -> pd.Series:
@@ -178,6 +200,7 @@ def load_or_fetch_bis_policy_rates(
     calendar_lag_days: int = 8,
     force_download: bool = False,
     custom_url: str | None = None,
+    allow_fetch: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """
     Laedt gecachte `<CCY>_bis_daily_policy.csv` aus `macro_dir / "bis_rates"`,
@@ -199,7 +222,11 @@ def load_or_fetch_bis_policy_rates(
                 & (df["available_date"] < cutoff_exclusive)
             ].sort_values("observation_date").reset_index(drop=True)
             loaded[ccy] = df
-        return loaded
+        if _bis_cache_covers_cutoff(loaded, cutoff_exclusive):
+            return loaded
+
+    if not allow_fetch:
+        raise RuntimeError("BIS-Cache deckt den gewaehlten Cutoff nicht ab.")
 
     # Pruefe auf lokal abgelegte Rohdateien in macro_dir
     for local_cand in (
@@ -214,11 +241,12 @@ def load_or_fetch_bis_policy_rates(
                 cutoff_exclusive=cutoff_exclusive,
                 calendar_lag_days=calendar_lag_days,
             )
-            for ccy, df in parsed.items():
-                df.to_csv(cached_paths[ccy], index=False)
-            return parsed
+            if _bis_cache_covers_cutoff(parsed, cutoff_exclusive):
+                for ccy, df in parsed.items():
+                    df.to_csv(cached_paths[ccy], index=False)
+                return parsed
 
-    urls = (custom_url,) if custom_url else BIS_CANDIDATE_URLS
+    urls = (custom_url,) if custom_url else build_bis_candidate_urls(cutoff_exclusive)
     errors = []
     for url in urls:
         if not url:
@@ -231,9 +259,11 @@ def load_or_fetch_bis_policy_rates(
                 cutoff_exclusive=cutoff_exclusive,
                 calendar_lag_days=calendar_lag_days,
             )
-            for ccy, df in parsed.items():
-                df.to_csv(cached_paths[ccy], index=False)
-            return parsed
+            if _bis_cache_covers_cutoff(parsed, cutoff_exclusive):
+                for ccy, df in parsed.items():
+                    df.to_csv(cached_paths[ccy], index=False)
+                return parsed
+            errors.append(f"{url} -> Datenreichweite endet vor dem erforderlichen Release-Puffer.")
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{url} -> {type(exc).__name__}: {exc}")
 
