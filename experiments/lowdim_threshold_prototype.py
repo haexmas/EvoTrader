@@ -22,14 +22,16 @@ class Thresholds:
     exit_score: float
 
 
-def decode_thresholds(genes: np.ndarray) -> Thresholds:
+def decode_thresholds(genes: np.ndarray, entry_cap: float = 0.60) -> Thresholds:
     """Map three unconstrained CMA genes to bounded, interpretable thresholds."""
     if genes.shape != (3,) or not bool(np.all(np.isfinite(genes))):
         raise ValueError("threshold genome must contain three finite values")
+    if not math.isfinite(entry_cap) or entry_cap < 0.60 or entry_cap > 1.05:
+        raise ValueError("entry cap must be in [0.60, 1.05]")
     bounded = 1.0 / (1.0 + np.exp(-np.clip(genes, -20.0, 20.0)))
     return Thresholds(
-        quiet_entry=float(0.08 + 0.52 * bounded[0]),
-        active_entry=float(0.08 + 0.52 * bounded[1]),
+        quiet_entry=float(0.08 + (entry_cap - 0.08) * bounded[0]),
+        active_entry=float(0.08 + (entry_cap - 0.08) * bounded[1]),
         exit_score=float(0.02 + 0.35 * bounded[2]),
     )
 
@@ -128,6 +130,7 @@ def evaluate_thresholds(
     direction_center: np.ndarray,
     signal_scale: float,
     direction_indices: tuple[int, ...] = (0, 2, 5),
+    entry_cap: float = 0.60,
 ) -> dict[str, float | int]:
     """Evaluate a synthetic segment with next-open returns and per-side costs."""
     if (
@@ -136,7 +139,7 @@ def evaluate_thresholds(
         or not (0 <= start < stop <= len(features) - 2)
     ):
         raise ValueError("evaluation segment is outside the available bars")
-    thresholds = decode_thresholds(genes)
+    thresholds = decode_thresholds(genes, entry_cap)
     score = build_direction_score(
         features, direction_weights, direction_center, signal_scale, direction_indices
     )
@@ -178,6 +181,7 @@ def _fitness(
     signal_scale: float,
     direction_indices: tuple[int, ...] = (0, 2, 5),
     cost_multiplier: float = 1.0,
+    entry_cap: float = 0.60,
 ) -> float:
     if dataset.spread_cost is None:
         raise ValueError("synthetic dataset must include spread costs")
@@ -197,6 +201,7 @@ def _fitness(
         direction_center,
         signal_scale,
         direction_indices,
+        entry_cap,
     )
     return float(metrics["net_return"] - 0.75 * metrics["max_drawdown"])
 
