@@ -30,6 +30,8 @@ def evaluate_frozen_weights_under_scenario(
     extra_annual_drag_bps: float = 0.0,
     extra_exec_cost_mult: float = 1.0,
     liquidate_at_end: bool = True,
+    terminal_exit_half_spread_rel: np.ndarray | None = None,
+    terminal_exit_range_rel: np.ndarray | None = None,
 ) -> dict[str, object]:
     """
     Rechnet einen exakt eingefrorenen Gewichtspfad (`weights`) unter `scenario` ab.
@@ -48,6 +50,7 @@ def evaluate_frozen_weights_under_scenario(
             cost_mult=1.0,
             annual_carry_haircut=0.0,
             liquidate_at_end=liquidate_at_end,
+            exit_half_spread_rel=terminal_exit_half_spread_rel,
         )
         return {
             "net_ret": nr,
@@ -143,8 +146,18 @@ def evaluate_frozen_weights_under_scenario(
                 aw = abs(prev_w[c])
                 if aw > 0.0:
                     to_step += aw
-                    eff_half_sp = max(scenario.spread_multiplier * base_half_sp[t_exit, c] + addon_rel, floors_rel[c])
-                    slip_rel = scenario.intrabar_range_slippage_frac * micro.exec_10_11_range_rel[t_exit, c]
+                    exit_half_sp = (
+                        terminal_exit_half_spread_rel[c]
+                        if terminal_exit_half_spread_rel is not None
+                        else base_half_sp[t_exit, c]
+                    )
+                    exit_range = (
+                        terminal_exit_range_rel[c]
+                        if terminal_exit_range_rel is not None
+                        else micro.exec_10_11_range_rel[t_exit, c]
+                    )
+                    eff_half_sp = max(scenario.spread_multiplier * exit_half_sp + addon_rel, floors_rel[c])
+                    slip_rel = scenario.intrabar_range_slippage_frac * exit_range
                     tc_step += aw * (eff_half_sp + scenario.commission_per_side + slip_rel) * extra_exec_cost_mult
 
         gr = sp_step + ca_step

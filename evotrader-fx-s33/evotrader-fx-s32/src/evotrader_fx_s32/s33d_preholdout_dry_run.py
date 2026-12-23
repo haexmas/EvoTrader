@@ -35,6 +35,10 @@ from evotrader_fx_s32.panel_builder import (
     SAFE_HAVEN_STRESS_PAIRS,
     build_daily_10ny_panel,
 )
+from evotrader_fx_s32.postmortem_publication import (
+    publish_completion_marker,
+    sync_output_bundle,
+)
 from evotrader_fx_s32.walk_forward_folds import S32Fold, build_annual_folds
 
 EXPECTED_T251_GENOMES_SHA256 = "4716bbf2ddfc0d1c08aceeb2f7bd4981ce3cc9dbfb35b78d85d533abfac44496"
@@ -87,27 +91,35 @@ def _one_time_postmortem_lock(lock_path: Path, genome_sha256: str) -> Iterator[N
             raise RuntimeError("Ein T-000251-Post-Mortem laeuft bereits.") from exc
 
         lock_file.seek(0)
-        if lock_file.read().strip():
-            raise RuntimeError(f"T-000251-Post-Mortem wurde bereits abgeschlossen: {lock_path}")
+        legacy_record = lock_file.read().strip()
+        if legacy_record:
+            try:
+                legacy_completion = json.loads(legacy_record)
+            except json.JSONDecodeError:
+                legacy_completion = None
+            if isinstance(legacy_completion, dict) and "completed_utc" in legacy_completion:
+                raise RuntimeError(f"T-000251-Post-Mortem wurde bereits abgeschlossen: {lock_path}")
+            lock_file.seek(0)
+            lock_file.truncate()
+            lock_file.flush()
+            os.fsync(lock_file.fileno())
+
+        completion_path = lock_path.with_suffix(".completed.json")
+        if completion_path.exists():
+            raise RuntimeError(f"T-000251-Post-Mortem wurde bereits abgeschlossen: {completion_path}")
         try:
             yield
         except BaseException:
             raise
         else:
-            lock_file.seek(0)
-            lock_file.truncate()
-            lock_file.write(
-                json.dumps(
-                    {
-                        "completed_utc": datetime.now(timezone.utc).isoformat(),
-                        "genome_sha256": genome_sha256,
-                        "window": [str(FINAL_POSTMORTEM_START.date()), str(FINAL_POSTMORTEM_END.date())],
-                    }
-                )
-                + "\n"
-            )
-            lock_file.flush()
-            os.fsync(lock_file.fileno())
+            marker = json.dumps(
+                {
+                    "completed_utc": datetime.now(timezone.utc).isoformat(),
+                    "genome_sha256": genome_sha256,
+                    "window": [str(FINAL_POSTMORTEM_START.date()), str(FINAL_POSTMORTEM_END.date())],
+                }
+            ) + "\n"
+            publish_completion_marker(completion_path, marker)
         finally:
             fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
@@ -168,6 +180,18 @@ def _verify_final_archive_coverage(
             raise RuntimeError(f"CFTC-TFF-Cache {ccy} deckt den Release-Puffer Ende 2026 nicht ab.")
 
 
+def _validate_final_window(
+    dates: pd.DatetimeIndex, eval_start: int, eval_end: int, h1_fold: S32Fold | None
+) -> None:
+    if (
+        h1_fold is None
+        or eval_start >= len(dates)
+        or dates[eval_start] != FINAL_POSTMORTEM_START
+        or eval_end - eval_start < 300
+    ):
+        raise RuntimeError("Post-Mortem-Fenster oder eingefrorener H1-Zustand ist unvollstaendig.")
+
+
 def run_t251_final_postmortem_2027(
     dukascopy_dir: Path,
     macro_dir: Path,
@@ -184,11 +208,15 @@ def run_t251_final_postmortem_2027(
     lock_path = _shared_postmortem_lock_path(package_root)
     with _one_time_postmortem_lock(lock_path, genome_sha256):
         input_paths = _final_input_paths(dukascopy_dir, macro_dir, frozen_genomes_npz)
+        input_hashes = {path: _sha256_file(path) for path in input_paths}
+        genome_sha256 = input_hashes[frozen_genomes_npz]
+        if genome_sha256 != EXPECTED_T251_GENOMES_SHA256:
+            raise RuntimeError(f"T-000251-Genom-Hash stimmt nicht: {genome_sha256}")
         bis_rates = load_or_fetch_bis_policy_rates(
-            macro_dir, cutoff_exclusive=FINAL_POSTMORTEM_END
+            macro_dir, cutoff_exclusive=FINAL_POSTMORTEM_END, allow_fetch=False
         )
         cftc_tff = load_or_fetch_cftc_tff(
-            macro_dir, cutoff_exclusive=FINAL_POSTMORTEM_END
+            macro_dir, cutoff_exclusive=FINAL_POSTMORTEM_END, allow_fetch=False
         )
         cutoff_utc = pd.Timestamp("2027-01-01T00:00:00Z")
         panel = build_daily_10ny_panel(
@@ -209,11 +237,7 @@ def run_t251_final_postmortem_2027(
         eval_end = int(dates.searchsorted(FINAL_POSTMORTEM_END, side="left"))
         folds = build_annual_folds(panel.dates, first_test_year=2014)
         h1_fold = next((fold for fold in folds if fold.name == "2025H1"), None)
-        if (
-            h1_fold is None
-            or eval_end - eval_start < 300
-        ):
-            raise RuntimeError("Post-Mortem-Fenster oder eingefrorener H1-Zustand ist unvollstaendig.")
+        _validate_final_window(dates, eval_start, eval_end, h1_fold)
 
         with np.load(frozen_genomes_npz, allow_pickle=False) as frozen:
             genomes = np.asarray(frozen["fold_2025H1"], dtype=np.float64)
@@ -227,10 +251,22 @@ def run_t251_final_postmortem_2027(
         rows: list[dict[str, object]] = []
         for scenario in preregistered_broker_scenarios():
             primary = evaluate_frozen_weights_under_scenario(
-                weights_flat, panel, micro, scenario, eval_start, eval_end
+                weights_flat, panel, micro, scenario, eval_start, eval_end,
+                terminal_exit_half_spread_rel=(
+                    micro.terminal_exit_delayed_half_spread_rel
+                    if scenario.use_delayed_11ny_fill
+                    else micro.terminal_exit_half_spread_rel
+                ),
+                terminal_exit_range_rel=micro.terminal_exit_range_rel,
             )
             continuous = evaluate_frozen_weights_under_scenario(
-                weights_cont, panel, micro, scenario, eval_start, eval_end
+                weights_cont, panel, micro, scenario, eval_start, eval_end,
+                terminal_exit_half_spread_rel=(
+                    micro.terminal_exit_delayed_half_spread_rel
+                    if scenario.use_delayed_11ny_fill
+                    else micro.terminal_exit_half_spread_rel
+                ),
+                terminal_exit_range_rel=micro.terminal_exit_range_rel,
             )
             postmortem_fold = S32Fold("POSTMORTEM", 0, 0, 0, 0, eval_start, eval_end)
             primary_metrics = summarize_fold_evaluations(
@@ -251,8 +287,11 @@ def run_t251_final_postmortem_2027(
             "window_start": str(eval_dates[0]),
             "window_end": str(eval_dates[-1]),
             "cutoff_exclusive": str(FINAL_POSTMORTEM_END.date()),
-            "files": {path.name: _sha256_file(path) for path in input_paths},
+            "files": {path.name: input_hashes[path] for path in input_paths},
         }
+        changed_inputs = [path.name for path in input_paths if _sha256_file(path) != input_hashes[path]]
+        if changed_inputs:
+            raise RuntimeError("Post-Mortem-Eingaben wurden waehrend des Laufs veraendert: " + ", ".join(changed_inputs))
         summary: dict[str, object] = {
             "study": "S-0033D_T251_FINAL_POSTMORTEM",
             "classification": "NON_PROMOTABLE_POST_MORTEM",
@@ -302,6 +341,7 @@ def run_t251_final_postmortem_2027(
         (output_dir / "postmortem_report.md").write_text(
             "\n".join(report) + "\n", encoding="utf-8"
         )
+        sync_output_bundle(output_dir)
     return summary
 
 

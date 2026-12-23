@@ -3,15 +3,18 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
 from evotrader_fx_s32.ablation_suite import run_exploratory_mechanism_ablations
 from evotrader_fx_s32.bis_policy_rates import build_bis_candidate_urls
 from evotrader_fx_s32.cftc_tff_positioning import build_cftc_tff_urls
+from evotrader_fx_s32 import bis_policy_rates, cftc_tff_positioning
 from evotrader_fx_s32.macro_fetchers import BIS_AREA_MAP, TFF_CME_CONTRACTS
 from evotrader_fx_s32.frozen_cost_audit import (
     _spot_value_date,
@@ -22,7 +25,9 @@ from evotrader_fx_s32.s33d_preholdout_dry_run import (
     _assert_final_postmortem_date,
     _one_time_postmortem_lock,
     _verify_final_archive_coverage,
+    _validate_final_window,
 )
+from evotrader_fx_s32.simulator import evaluate_weight_path
 from evotrader_fx_s32.universe_readiness import audit_expansion_universe_readiness
 from evotrader_fx_s32.walk_forward import run_s32_study
 from test_s32_macro_and_walkforward import _build_synthetic_s32_environment
@@ -45,6 +50,10 @@ class TestS33CostAuditAndAblationSuite(unittest.TestCase):
             lock_path = Path(tmp) / "postmortem.lock"
             with _one_time_postmortem_lock(lock_path, "pinned-sha"):
                 pass
+            completion_path = lock_path.with_suffix(".completed.json")
+            self.assertTrue(completion_path.is_file())
+            self.assertEqual(json.loads(completion_path.read_text())["genome_sha256"], "pinned-sha")
+            self.assertEqual(lock_path.read_text(), "")
             with self.assertRaisesRegex(RuntimeError, "bereits abgeschlossen"):
                 with _one_time_postmortem_lock(lock_path, "pinned-sha"):
                     self.fail("Eine abgeschlossene Einmal-Sperre darf nicht erneut oeffnen.")
@@ -57,6 +66,79 @@ class TestS33CostAuditAndAblationSuite(unittest.TestCase):
                     raise ValueError("fixture failure")
             with _one_time_postmortem_lock(lock_path, "pinned-sha"):
                 pass
+
+    def test_bis_rejected_candidate_does_not_replace_processed_cache(self) -> None:
+        cutoff = pd.Timestamp("2027-01-01")
+        with tempfile.TemporaryDirectory() as tmp:
+            macro_dir = Path(tmp)
+            cache_dir = macro_dir / "bis_rates"
+            cache_dir.mkdir()
+            original = {}
+            for ccy in BIS_AREA_MAP:
+                path = cache_dir / f"{ccy}_bis_daily_policy.csv"
+                path.write_text("observation_date,annual_rate_pct,available_date\n")
+                original[path] = path.read_bytes()
+            (macro_dir / "bis_cbpol_raw.csv").write_text("candidate")
+            rejected = {
+                ccy: pd.DataFrame(columns=["observation_date", "annual_rate_pct", "available_date"])
+                for ccy in BIS_AREA_MAP
+            }
+            with patch.object(bis_policy_rates, "parse_bis_cbpol_csv_bytes", return_value=rejected), patch.object(
+                bis_policy_rates, "_http_get_bytes", side_effect=OSError("offline")
+            ), self.assertRaises(RuntimeError):
+                bis_policy_rates.load_or_fetch_bis_policy_rates(macro_dir, cutoff_exclusive=cutoff)
+            self.assertEqual({path: path.read_bytes() for path in original}, original)
+
+    def test_cftc_rebuild_uses_sufficient_local_archive_without_network(self) -> None:
+        cutoff = pd.Timestamp("2027-01-01")
+        recent = {
+            ccy: pd.DataFrame(
+                {"report_date": [pd.Timestamp("2026-12-01")], "available_date": [pd.Timestamp("2026-12-25")]}
+            )
+            for ccy in TFF_CME_CONTRACTS
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            raw_dir = Path(tmp) / "raw_tff_zips"
+            raw_dir.mkdir()
+            with zipfile.ZipFile(raw_dir / "combined_local.zip", "w") as archive:
+                archive.writestr("local.txt", "fixture")
+            with patch.object(cftc_tff_positioning, "parse_cftc_tff_text_stream", return_value={}), patch.object(
+                cftc_tff_positioning, "build_tff_feature_frames", return_value=recent
+            ), patch.object(cftc_tff_positioning, "_http_get_bytes", side_effect=AssertionError("network used")):
+                result = cftc_tff_positioning.load_or_fetch_cftc_tff(
+                    Path(tmp), cutoff_exclusive=cutoff
+                )
+            self.assertEqual(set(result), set(TFF_CME_CONTRACTS))
+
+    def test_cftc_refreshes_stale_latest_annual_archive(self) -> None:
+        cutoff = pd.Timestamp("2027-01-01")
+        stale = {
+            ccy: pd.DataFrame(
+                {"report_date": [pd.Timestamp("2026-11-01")], "available_date": [pd.Timestamp("2026-11-08")]}
+            )
+            for ccy in TFF_CME_CONTRACTS
+        }
+        recent = {
+            ccy: pd.DataFrame(
+                {"report_date": [pd.Timestamp("2026-12-01")], "available_date": [pd.Timestamp("2026-12-25")]}
+            )
+            for ccy in TFF_CME_CONTRACTS
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            raw_dir = Path(tmp) / "raw_tff_zips"
+            raw_dir.mkdir()
+            archive_path = raw_dir / "fut_fin_txt_2026.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("local.txt", "fixture")
+            refreshed_archive = archive_path.read_bytes()
+            with patch.object(cftc_tff_positioning, "build_cftc_tff_urls", return_value=("https://example/fut_fin_txt_2026.zip",)), patch.object(
+                cftc_tff_positioning, "parse_cftc_tff_text_stream", return_value={}
+            ), patch.object(
+                cftc_tff_positioning, "build_tff_feature_frames", side_effect=[stale, recent]
+            ), patch.object(cftc_tff_positioning, "_http_get_bytes", return_value=refreshed_archive) as download:
+                cftc_tff_positioning.load_or_fetch_cftc_tff(Path(tmp), cutoff_exclusive=cutoff)
+            download.assert_called_once()
+            self.assertEqual(archive_path.read_bytes(), refreshed_archive)
 
     def test_final_archive_coverage_accepts_complete_and_blocks_stale_macro_inputs(self) -> None:
         panel = SimpleNamespace(
@@ -77,6 +159,39 @@ class TestS33CostAuditAndAblationSuite(unittest.TestCase):
         bis["EUR"] = pd.DataFrame({"available_date": [pd.Timestamp("2026-12-16")]})
         with self.assertRaisesRegex(RuntimeError, "BIS-Cache EUR"):
             _verify_final_archive_coverage(panel, bis, tff)
+
+    def test_final_window_rejects_missing_initial_holdout_rows(self) -> None:
+        dates = pd.date_range("2025-10-01", "2026-12-30", freq="B")
+        fold = SimpleNamespace(name="2025H1")
+        with self.assertRaisesRegex(RuntimeError, "Fenster"):
+            _validate_final_window(dates, 0, len(dates), fold)
+
+    def test_final_liquidation_can_use_an_explicit_terminal_cost_row(self) -> None:
+        result = evaluate_weight_path(
+            weights=np.array([[1.0]]),
+            spot_simple_ret=np.zeros((2, 1)),
+            carry_simple_ret=np.zeros((2, 1)),
+            half_spread_rel=np.array([[0.001], [0.002]]),
+            delta_days=np.ones(2),
+            start=0,
+            end=1,
+            commission_per_side=0.0,
+            exit_half_spread_rel=np.array([0.01]),
+        )
+        self.assertAlmostEqual(result[4][0], 0.011)
+
+    def test_final_macro_loaders_refuse_to_fetch_when_frozen_cache_is_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(bis_policy_rates, "_http_get_bytes", side_effect=AssertionError("network used")):
+                with self.assertRaisesRegex(RuntimeError, "Cache"):
+                    bis_policy_rates.load_or_fetch_bis_policy_rates(
+                        Path(tmp), cutoff_exclusive=pd.Timestamp("2027-01-01"), allow_fetch=False
+                    )
+            with patch.object(cftc_tff_positioning, "_http_get_bytes", side_effect=AssertionError("network used")):
+                with self.assertRaisesRegex(RuntimeError, "Cache"):
+                    cftc_tff_positioning.load_or_fetch_cftc_tff(
+                        Path(tmp), cutoff_exclusive=pd.Timestamp("2027-01-01"), allow_fetch=False
+                    )
 
     def test_cutoff_reader_skips_post_cutoff_prices_before_numeric_conversion(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

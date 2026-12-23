@@ -227,6 +227,7 @@ def load_or_fetch_cftc_tff(
     cutoff_exclusive: pd.Timestamp = HOLDOUT_CUTOFF_EXCLUSIVE,
     tff_delay_days: int = 7,
     force_download: bool = False,
+    allow_fetch: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """
     Laedt gecachte `<CCY>_cftc_tff.csv` aus `macro_dir / "cftc_tff"`, parst lokal vorhandene
@@ -250,29 +251,42 @@ def load_or_fetch_cftc_tff(
         if _cftc_cache_covers_cutoff(out, cutoff_exclusive):
             return out
 
-    merged_records: dict[str, list[tuple[pd.Timestamp, pd.Timestamp, float, float, float, float]]] = {
-        ccy: [] for ccy in TFF_CME_CONTRACTS
-    }
+    if not allow_fetch:
+        raise RuntimeError("CFTC-TFF-Cache deckt den gewaehlten Cutoff nicht ab.")
 
-    for url in build_cftc_tff_urls(cutoff_exclusive):
+    def parse_local_archives() -> dict[str, pd.DataFrame]:
+        merged_records: dict[str, list[tuple[pd.Timestamp, pd.Timestamp, float, float, float, float]]] = {
+            ccy: [] for ccy in TFF_CME_CONTRACTS
+        }
+        for zp in sorted(raw_zip_dir.glob("*.zip")):
+            with zipfile.ZipFile(zp, "r") as zf:
+                txt_names = [m for m in zf.namelist() if m.lower().endswith((".txt", ".csv"))]
+                for m in txt_names:
+                    with io.TextIOWrapper(zf.open(m, "r"), encoding="latin-1", errors="replace") as st:
+                        part = parse_cftc_tff_text_stream(
+                            st, cutoff_exclusive=cutoff_exclusive, tff_delay_days=tff_delay_days
+                        )
+                        for ccy, rlist in part.items():
+                            merged_records[ccy].extend(rlist)
+        return build_tff_feature_frames(merged_records, cutoff_exclusive=cutoff_exclusive)
+
+    frames = parse_local_archives()
+    if _cftc_cache_covers_cutoff(frames, cutoff_exclusive):
+        for ccy, df in frames.items():
+            df.to_csv(cached[ccy], index=False)
+        return frames
+
+    urls = build_cftc_tff_urls(cutoff_exclusive)
+    latest_year = (pd.Timestamp(cutoff_exclusive) - pd.Timedelta(days=1)).year
+    refresh_latest = pd.Timestamp(cutoff_exclusive) > HOLDOUT_CUTOFF_EXCLUSIVE
+    for url in urls:
         dest = raw_zip_dir / url.rsplit("/", 1)[-1]
-        if force_download or not dest.is_file():
+        is_latest_annual = dest.name == f"fut_fin_txt_{latest_year}.zip"
+        if force_download or not dest.is_file() or (refresh_latest and is_latest_annual):
             raw_b = _http_get_bytes(url, timeout=90)
             dest.write_bytes(raw_b)
-    local_zips = sorted(raw_zip_dir.glob("*.zip"))
 
-    for zp in local_zips:
-        with zipfile.ZipFile(zp, "r") as zf:
-            txt_names = [m for m in zf.namelist() if m.lower().endswith((".txt", ".csv"))]
-            for m in txt_names:
-                with io.TextIOWrapper(zf.open(m, "r"), encoding="latin-1", errors="replace") as st:
-                    part = parse_cftc_tff_text_stream(
-                        st, cutoff_exclusive=cutoff_exclusive, tff_delay_days=tff_delay_days
-                    )
-                    for ccy, rlist in part.items():
-                        merged_records[ccy].extend(rlist)
-
-    frames = build_tff_feature_frames(merged_records, cutoff_exclusive=cutoff_exclusive)
+    frames = parse_local_archives()
     if not _cftc_cache_covers_cutoff(frames, cutoff_exclusive):
         raise RuntimeError(
             "CFTC-TFF-Archiv deckt den gewaehlten Cutoff nicht bis in den erwarteten Release-Puffer ab."

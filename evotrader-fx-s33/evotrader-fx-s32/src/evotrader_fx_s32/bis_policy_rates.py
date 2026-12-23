@@ -200,6 +200,7 @@ def load_or_fetch_bis_policy_rates(
     calendar_lag_days: int = 8,
     force_download: bool = False,
     custom_url: str | None = None,
+    allow_fetch: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """
     Laedt gecachte `<CCY>_bis_daily_policy.csv` aus `macro_dir / "bis_rates"`,
@@ -224,6 +225,9 @@ def load_or_fetch_bis_policy_rates(
         if _bis_cache_covers_cutoff(loaded, cutoff_exclusive):
             return loaded
 
+    if not allow_fetch:
+        raise RuntimeError("BIS-Cache deckt den gewaehlten Cutoff nicht ab.")
+
     # Pruefe auf lokal abgelegte Rohdateien in macro_dir
     for local_cand in (
         macro_dir / "bis_cbpol_raw.csv",
@@ -237,9 +241,9 @@ def load_or_fetch_bis_policy_rates(
                 cutoff_exclusive=cutoff_exclusive,
                 calendar_lag_days=calendar_lag_days,
             )
-            for ccy, df in parsed.items():
-                df.to_csv(cached_paths[ccy], index=False)
             if _bis_cache_covers_cutoff(parsed, cutoff_exclusive):
+                for ccy, df in parsed.items():
+                    df.to_csv(cached_paths[ccy], index=False)
                 return parsed
 
     urls = (custom_url,) if custom_url else build_bis_candidate_urls(cutoff_exclusive)
@@ -255,9 +259,9 @@ def load_or_fetch_bis_policy_rates(
                 cutoff_exclusive=cutoff_exclusive,
                 calendar_lag_days=calendar_lag_days,
             )
-            for ccy, df in parsed.items():
-                df.to_csv(cached_paths[ccy], index=False)
             if _bis_cache_covers_cutoff(parsed, cutoff_exclusive):
+                for ccy, df in parsed.items():
+                    df.to_csv(cached_paths[ccy], index=False)
                 return parsed
             errors.append(f"{url} -> Datenreichweite endet vor dem erforderlichen Release-Puffer.")
         except Exception as exc:  # noqa: BLE001

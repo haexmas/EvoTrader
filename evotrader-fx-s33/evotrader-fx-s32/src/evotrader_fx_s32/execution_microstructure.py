@@ -25,6 +25,9 @@ class ExecutionMicrostructureArrays:
     ccy_rate_pct: np.ndarray                  # (T, C) kausaler BIS-Zins der Fremdwaehrung in % p.a.
     usd_rate_pct: np.ndarray                  # (T,) kausaler BIS-Zins des USD in % p.a.
     spot_rollover_nights: np.ndarray          # (T, C) exakte T+2 (Mi 3x) bzw. T+1 (USDCAD Do 3x) Swap-Naechte
+    terminal_exit_half_spread_rel: np.ndarray  # (C,) spread on final panel exit day
+    terminal_exit_delayed_half_spread_rel: np.ndarray  # (C,) 11:00 NY spread on final exit day
+    terminal_exit_range_rel: np.ndarray        # (C,) range on final panel exit day
 
 
 def _spot_value_date(trade_dates_d: np.ndarray, settle_bday_lag: int) -> np.ndarray:
@@ -130,4 +133,7 @@ def extract_execution_microstructure(
         ccy_rate_pct=np.nan_to_num(ccy_r_mat, nan=0.0),
         usd_rate_pct=np.nan_to_num(usd_r, nan=0.0),
         spot_rollover_nights=rollover_nights,
+        terminal_exit_half_spread_rel=worst_half_sp[-1],
+        terminal_exit_delayed_half_spread_rel=sp_11ny[-1],
+        terminal_exit_range_rel=range_10_11[-1],
     )
