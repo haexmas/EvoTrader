@@ -30,3 +30,5 @@ uv run --project <path-to-fwbg> python scripts/run_s32_study.py \
 ```
 
 Die Reproduktion registriert erneut beide Konfigurationen in FWBG; sie ist deshalb kein zweiter identischer Studienlauf und soll nicht gestartet werden, solange kein expliziter Grund im Forschungsregister dokumentiert wurde.
+
+Der Lauf entstand mit dem früheren eigenständigen Paket `evotrader-fx-s32`, zuletzt enthalten in Commit `30cd37b6f3c909fd564249bb90bfe59eb310d1bf` unter `evotrader-fx-s32/`. Dieses Paket ist in das S-0033-Paket übergegangen.
