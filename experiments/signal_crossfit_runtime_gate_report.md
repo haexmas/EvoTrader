@@ -37,20 +37,21 @@ There are 30 independent training clusters and 20 test paths per cluster. CMA-ES
 
 ## Primary paired contrasts
 
-| Contrast | Mean delta | 95% t interval | Paired t p | Holm p | Sign p | Positive clusters |
-|---|---:|---:|---:|---:|---:|---:|
-| null_oof_minus_in_sample_C1_gate_off | 0.0747% | [-0.6928%, 0.8423%] | 0.8435 | 0.8435 | 0.09874 | 20/30 |
-| stationary_oof_minus_in_sample_C1_gate_off | -1.6706% | [-3.2369%, -0.1044%] | 0.03739 | 0.1116 | 0.04277 | 9/30 |
-| null_gate_on_minus_off_C1_oof | 0.7387% | [0.0469%, 1.4305%] | 0.0372 | 0.1116 | 0.136 | 19/30 |
-| collapse_gate_on_minus_off_C1_oof | 0.8752% | [0.4773%, 1.2731%] | 0.0001021 | 0.0004083 | 0.001431 | 24/30 |
+| Contrast | Mean delta | 95% t interval | Median delta | IQR | Paired t p | Holm p | Sign p | Positive clusters |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| null_oof_minus_in_sample_C1_gate_off | 0.0747% | [-0.6928%, 0.8423%] | 0.4520% | [-0.2802%, 1.1254%] | 0.8435 | 0.8435 | 0.09874 | 20/30 |
+| stationary_oof_minus_in_sample_C1_gate_off | -1.6706% | [-3.2369%, -0.1044%] | -0.7990% | [-2.0700%, 0.0839%] | 0.03739 | 0.1116 | 0.04277 | 9/30 |
+| null_gate_on_minus_off_C1_oof | 0.7387% | [0.0469%, 1.4305%] | 0.2884% | [-0.2091%, 1.0201%] | 0.0372 | 0.1116 | 0.136 | 19/30 |
+| collapse_gate_on_minus_off_C1_oof | 0.8752% | [0.4773%, 1.2731%] | 0.6614% | [0.0959%, 1.6629%] | 0.0001021 | 0.0004083 | 0.001431 | 24/30 |
 
 ## Readout
 
-For null at C=1 with the gate off, chronological OOF changes net return by 0.07% versus the in-sample fit (Holm p=0.8435); mean turnover changes from 281.4 to 257.3. The OOF arm does not show a reliable reduction in null trading in this run.
-For collapse at C=1 with OOF calibration, enabling the runtime gate improves mean net return from -2.00% to -1.12% and reduces turnover from 297.7 to 150.2; the paired mean delta is 0.88% (Holm p=0.0004083). The gated result remains net negative.
-For null at C=1, the gate changes mean net return from -1.63% to -0.89% and turnover from 257.3 to 150.0; this is secondary and does not pass the four-test Holm correction.
-At C=5 in collapse, the OOF gate changes mean net return from -4.39% to -2.02%, with turnover 134.4 to 58.8. This cost-stress result is descriptive.
-
+- For null at C=1 with the gate off, chronological OOF changes net return by 0.07% versus the in-sample fit (Holm p=0.8435); mean turnover changes from 281.4 to 257.3. The paired turnover delta is -24.0 with a descriptive 95% t interval of [-136.3, 88.3], which includes zero.
+- For stationary at C=1 with the gate off, chronological OOF changes net return by -1.67% versus the in-sample fit; this primary contrast does not pass the four-test Holm correction (Holm p=0.1116).
+- For collapse at C=1 with OOF calibration, enabling the runtime gate changes mean net return from -2.00% to -1.12% and turnover from 297.7 to 150.2; the paired mean delta is 0.88%. This primary contrast passes the four-test Holm correction (Holm p=0.0004083). The gated mean net return is negative.
+- For null at C=1, the gate changes mean net return from -1.63% to -0.89% and turnover from 257.3 to 150.0; this primary contrast does not pass the four-test Holm correction (Holm p=0.1116).
+- Signal retention: for stationary at C=1 with OOF calibration, the gate changes mean net return from 7.79% to 6.71%. The paired mean delta is -1.07% with an unadjusted 95% t interval of [-1.88%, -0.27%], which excludes zero. This comparison is secondary, but it measures what the gate costs when the signal persists and must be weighed against the collapse result.
+- At C=5 in collapse, the OOF gate changes mean net return from -4.39% to -2.02%, with turnover 134.4 to 58.8. This cost-stress result is descriptive.
 
 ## Scope limits
 

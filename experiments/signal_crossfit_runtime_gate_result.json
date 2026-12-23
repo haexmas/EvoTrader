@@ -25505,8 +25505,13 @@
       "condition": "null",
       "cost_multiplier": 1.0,
       "holm_t_p": 0.8435464752306198,
+      "iqr_paired_delta": [
+        -0.0028016524059191338,
+        0.011253739495793428
+      ],
       "left_minus_right": "OOF minus in-sample",
       "mean_paired_delta": 0.0007473527634903752,
+      "median_paired_delta": 0.004520361373329726,
       "name": "null_oof_minus_in_sample_C1_gate_off",
       "positive_clusters": 20,
       "raw_t_p": 0.8435464752306198,
@@ -25552,8 +25557,13 @@
       "condition": "stationary",
       "cost_multiplier": 1.0,
       "holm_t_p": 0.11160206099550521,
+      "iqr_paired_delta": [
+        -0.02070024954376847,
+        0.0008392899654750888
+      ],
       "left_minus_right": "OOF minus in-sample",
       "mean_paired_delta": -0.01670646148112581,
+      "median_paired_delta": -0.007989800910888717,
       "name": "stationary_oof_minus_in_sample_C1_gate_off",
       "positive_clusters": 9,
       "raw_t_p": 0.037394563181294714,
@@ -25599,8 +25609,13 @@
       "condition": "null",
       "cost_multiplier": 1.0,
       "holm_t_p": 0.11160206099550521,
+      "iqr_paired_delta": [
+        -0.0020911162317039256,
+        0.010200748316211154
+      ],
       "left_minus_right": "gate on minus off",
       "mean_paired_delta": 0.007387338351528574,
+      "median_paired_delta": 0.002884157642719584,
       "name": "null_gate_on_minus_off_C1_oof",
       "positive_clusters": 19,
       "raw_t_p": 0.037200686998501736,
@@ -25646,8 +25661,13 @@
       "condition": "collapse",
       "cost_multiplier": 1.0,
       "holm_t_p": 0.00040830909361246217,
+      "iqr_paired_delta": [
+        0.0009590047726815498,
+        0.016628578285774825
+      ],
       "left_minus_right": "gate on minus off",
       "mean_paired_delta": 0.008751959856989084,
+      "median_paired_delta": 0.006614370431869415,
       "name": "collapse_gate_on_minus_off_C1_oof",
       "positive_clusters": 24,
       "raw_t_p": 0.00010207727340311554,
