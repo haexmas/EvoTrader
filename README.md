@@ -28,6 +28,7 @@ Dieses Archiv buendelt **den gesamten modularen Programmcode**, **vorkalibrierte
 - `docs/03_cma_es_und_optimierung.md` – `sep-CMA-ES` vs. Voll-Matrix, Xavier-Skalierung, IPOP-Restarts & Multi-Seed-Ensembles.
 - `docs/04_forex_spezifika_und_praxis_leitfaden.md` – Spread-zu-ATR-Verhaeltnis, Sessions, Rollover, Swaps, Parameter-Kalibrierung & Diagnose-Playbook.
 - `docs/05_roadmap_und_ideen.md` – Ausbaustufen (Multi-Pair-Baskets, Regime-Filter, ATR-Hard-Stops, Paper-Trading-Bridge).
+- `docs/ergebnisse/` – Ergebnisberichte der abgeschlossenen Studien.
 
 ## Schnellstart
 
