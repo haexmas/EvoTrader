@@ -1,0 +1,1325 @@
+{
+  "cost_model": "synthetic half-spread plus 0.3 bps commission per order",
+  "data_scope": "controlled generated paths only; no historical FX or holdout data",
+  "direction_fit": "Ridge on each training path, frozen before CMA-ES and independent-seed tests",
+  "evolved_parameters": 3,
+  "experiment": "known_signal_recovery_benchmark",
+  "generations": 12,
+  "interpretation": "diagnostic only: known signal recovery and null behavior do not establish historical or live FX edge",
+  "results": [
+    {
+      "records": [
+        {
+          "best_train_fitness": 0.16118267025347202,
+          "direction_quality": {
+            "pearson_active": 0.30703028872622695,
+            "pearson_all": 0.30703028872622695,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6233854520734194
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 64,
+            "gross_return": 0.32887466546284155,
+            "max_drawdown": 0.008301422141808956,
+            "net_return": 0.3206196654628416,
+            "turnover": 127
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 81,
+            "gross_return": 0.32430134835066393,
+            "max_drawdown": 0.0073355829753470395,
+            "net_return": 0.313836348350664,
+            "turnover": 161
+          },
+          "test_seed": 127001,
+          "thresholds": {
+            "active_entry": 0.09559932676738105,
+            "exit_score": 0.022140209797865334,
+            "quiet_entry": 0.08202629838068513
+          },
+          "train_seed": 27001
+        },
+        {
+          "best_train_fitness": 0.16118267025347202,
+          "direction_quality": {
+            "pearson_active": 0.32324827975865117,
+            "pearson_all": 0.32324827975865117,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6206662134602311
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 63,
+            "gross_return": 0.35378872190909444,
+            "max_drawdown": 0.006869980904384648,
+            "net_return": 0.34566372190909445,
+            "turnover": 125
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 67,
+            "gross_return": 0.36312012332249244,
+            "max_drawdown": 0.006694491072842562,
+            "net_return": 0.3544751233224924,
+            "turnover": 133
+          },
+          "test_seed": 127002,
+          "thresholds": {
+            "active_entry": 0.09559932676738105,
+            "exit_score": 0.022140209797865334,
+            "quiet_entry": 0.08202629838068513
+          },
+          "train_seed": 27001
+        },
+        {
+          "best_train_fitness": 0.16118267025347202,
+          "direction_quality": {
+            "pearson_active": 0.23890282557658046,
+            "pearson_all": 0.23890282557658046,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6050305914343984
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 82,
+            "gross_return": 0.25795405057419823,
+            "max_drawdown": 0.00829438808639496,
+            "net_return": 0.2473590505741982,
+            "turnover": 163
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 109,
+            "gross_return": 0.24656681945635897,
+            "max_drawdown": 0.007199814288272682,
+            "net_return": 0.23246181945635896,
+            "turnover": 217
+          },
+          "test_seed": 127003,
+          "thresholds": {
+            "active_entry": 0.09559932676738105,
+            "exit_score": 0.022140209797865334,
+            "quiet_entry": 0.08202629838068513
+          },
+          "train_seed": 27001
+        },
+        {
+          "best_train_fitness": 0.16118267025347202,
+          "direction_quality": {
+            "pearson_active": 0.2617199218263086,
+            "pearson_all": 0.2617199218263086,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6063902107409925
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 79,
+            "gross_return": 0.28426740471460094,
+            "max_drawdown": 0.010908388228976607,
+            "net_return": 0.2740624047146009,
+            "turnover": 157
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 92,
+            "gross_return": 0.28361670112885706,
+            "max_drawdown": 0.009106692642065546,
+            "net_return": 0.271721701128857,
+            "turnover": 183
+          },
+          "test_seed": 127004,
+          "thresholds": {
+            "active_entry": 0.09559932676738105,
+            "exit_score": 0.022140209797865334,
+            "quiet_entry": 0.08202629838068513
+          },
+          "train_seed": 27001
+        },
+        {
+          "best_train_fitness": 0.16118267025347202,
+          "direction_quality": {
+            "pearson_active": 0.3368887895790504,
+            "pearson_all": 0.3368887895790504,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6227056424201224
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 72,
+            "gross_return": 0.35414954938892473,
+            "max_drawdown": 0.006939243151547814,
+            "net_return": 0.3448545493889247,
+            "turnover": 143
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 75,
+            "gross_return": 0.3516821327390781,
+            "max_drawdown": 0.005756705741571666,
+            "net_return": 0.34199713273907817,
+            "turnover": 149
+          },
+          "test_seed": 127005,
+          "thresholds": {
+            "active_entry": 0.09559932676738105,
+            "exit_score": 0.022140209797865334,
+            "quiet_entry": 0.08202629838068513
+          },
+          "train_seed": 27001
+        },
+        {
+          "best_train_fitness": 0.2026600304855859,
+          "direction_quality": {
+            "pearson_active": 0.34858820138906355,
+            "pearson_all": 0.34858820138906355,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6322229775662814
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 63,
+            "gross_return": 0.38917090634024465,
+            "max_drawdown": 0.0074845065662839105,
+            "net_return": 0.3810459063402447,
+            "turnover": 125
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 48,
+            "gross_return": 0.37951214672244366,
+            "max_drawdown": 0.010255212716875378,
+            "net_return": 0.37333714672244367,
+            "turnover": 95
+          },
+          "test_seed": 127101,
+          "thresholds": {
+            "active_entry": 0.08235890487151871,
+            "exit_score": 0.19789802362677936,
+            "quiet_entry": 0.2329580554205269
+          },
+          "train_seed": 27002
+        },
+        {
+          "best_train_fitness": 0.2026600304855859,
+          "direction_quality": {
+            "pearson_active": 0.272799317176325,
+            "pearson_all": 0.272799317176325,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.5948334466349422
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 64,
+            "gross_return": 0.2985458443678471,
+            "max_drawdown": 0.00875087930733992,
+            "net_return": 0.2902908443678471,
+            "turnover": 127
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 55,
+            "gross_return": 0.29001874104517733,
+            "max_drawdown": 0.008063455173314998,
+            "net_return": 0.28286874104517734,
+            "turnover": 110
+          },
+          "test_seed": 127102,
+          "thresholds": {
+            "active_entry": 0.08235890487151871,
+            "exit_score": 0.19789802362677936,
+            "quiet_entry": 0.2329580554205269
+          },
+          "train_seed": 27002
+        },
+        {
+          "best_train_fitness": 0.2026600304855859,
+          "direction_quality": {
+            "pearson_active": 0.2503140201054737,
+            "pearson_all": 0.2503140201054737,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.592794017675051
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 92,
+            "gross_return": 0.24109354713274747,
+            "max_drawdown": 0.00972474760054401,
+            "net_return": 0.22919854713274748,
+            "turnover": 183
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 67,
+            "gross_return": 0.23010783134367846,
+            "max_drawdown": 0.008544969887702536,
+            "net_return": 0.22146283134367845,
+            "turnover": 133
+          },
+          "test_seed": 127103,
+          "thresholds": {
+            "active_entry": 0.08235890487151871,
+            "exit_score": 0.19789802362677936,
+            "quiet_entry": 0.2329580554205269
+          },
+          "train_seed": 27002
+        },
+        {
+          "best_train_fitness": 0.2026600304855859,
+          "direction_quality": {
+            "pearson_active": 0.29709027844868546,
+            "pearson_all": 0.29709027844868546,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6172671651937458
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 62,
+            "gross_return": 0.3248548198589768,
+            "max_drawdown": 0.014973912859478467,
+            "net_return": 0.31685981985897677,
+            "turnover": 123
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 48,
+            "gross_return": 0.3176782806572246,
+            "max_drawdown": 0.01768799881518443,
+            "net_return": 0.3115032806572246,
+            "turnover": 95
+          },
+          "test_seed": 127104,
+          "thresholds": {
+            "active_entry": 0.08235890487151871,
+            "exit_score": 0.19789802362677936,
+            "quiet_entry": 0.2329580554205269
+          },
+          "train_seed": 27002
+        },
+        {
+          "best_train_fitness": 0.2026600304855859,
+          "direction_quality": {
+            "pearson_active": 0.2663586331612017,
+            "pearson_all": 0.2663586331612017,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6084296397008837
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 89,
+            "gross_return": 0.2789529704599523,
+            "max_drawdown": 0.008098411164591014,
+            "net_return": 0.26744797045995233,
+            "turnover": 177
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 70,
+            "gross_return": 0.26985865556517474,
+            "max_drawdown": 0.009639571775911609,
+            "net_return": 0.2608236555651748,
+            "turnover": 139
+          },
+          "test_seed": 127105,
+          "thresholds": {
+            "active_entry": 0.08235890487151871,
+            "exit_score": 0.19789802362677936,
+            "quiet_entry": 0.2329580554205269
+          },
+          "train_seed": 27002
+        }
+      ],
+      "scenario": "trend"
+    },
+    {
+      "records": [
+        {
+          "best_train_fitness": 0.22211384852588437,
+          "direction_quality": {
+            "pearson_active": 0.43000073271556777,
+            "pearson_all": 0.43000073271556777,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6825288919102651
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 380,
+            "gross_return": 0.3997206805901543,
+            "max_drawdown": 0.002778385491364055,
+            "net_return": 0.35038568059015435,
+            "turnover": 759
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 385,
+            "gross_return": 0.3735142773961204,
+            "max_drawdown": 0.0026309968627088592,
+            "net_return": 0.3235292773961204,
+            "turnover": 769
+          },
+          "test_seed": 137001,
+          "thresholds": {
+            "active_entry": 0.08008850307120477,
+            "exit_score": 0.021141725873796476,
+            "quiet_entry": 0.22806800235878077
+          },
+          "train_seed": 37001
+        },
+        {
+          "best_train_fitness": 0.22211384852588437,
+          "direction_quality": {
+            "pearson_active": 0.4135944450030361,
+            "pearson_all": 0.4135944450030361,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6832087015635622
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 372,
+            "gross_return": 0.3968168067762413,
+            "max_drawdown": 0.004707948456921018,
+            "net_return": 0.34852180677624134,
+            "turnover": 743
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 371,
+            "gross_return": 0.36420283345591153,
+            "max_drawdown": 0.004707948456921074,
+            "net_return": 0.3160378334559116,
+            "turnover": 741
+          },
+          "test_seed": 137002,
+          "thresholds": {
+            "active_entry": 0.08008850307120477,
+            "exit_score": 0.021141725873796476,
+            "quiet_entry": 0.22806800235878077
+          },
+          "train_seed": 37001
+        },
+        {
+          "best_train_fitness": 0.22211384852588437,
+          "direction_quality": {
+            "pearson_active": 0.40513868969329153,
+            "pearson_all": 0.40513868969329153,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6872875594833446
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 357,
+            "gross_return": 0.38671430668806905,
+            "max_drawdown": 0.003109956304499298,
+            "net_return": 0.3403043066880691,
+            "turnover": 714
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 364,
+            "gross_return": 0.3666479366142238,
+            "max_drawdown": 0.0028897385729162173,
+            "net_return": 0.3193279366142239,
+            "turnover": 728
+          },
+          "test_seed": 137003,
+          "thresholds": {
+            "active_entry": 0.08008850307120477,
+            "exit_score": 0.021141725873796476,
+            "quiet_entry": 0.22806800235878077
+          },
+          "train_seed": 37001
+        },
+        {
+          "best_train_fitness": 0.22211384852588437,
+          "direction_quality": {
+            "pearson_active": 0.40519833158917773,
+            "pearson_all": 0.40519833158917773,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6689326988443236
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 369,
+            "gross_return": 0.3909404958361117,
+            "max_drawdown": 0.004056271279649831,
+            "net_return": 0.3430354958361117,
+            "turnover": 737
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 365,
+            "gross_return": 0.3681070979331126,
+            "max_drawdown": 0.0038793846856910452,
+            "net_return": 0.32072209793311257,
+            "turnover": 729
+          },
+          "test_seed": 137004,
+          "thresholds": {
+            "active_entry": 0.08008850307120477,
+            "exit_score": 0.021141725873796476,
+            "quiet_entry": 0.22806800235878077
+          },
+          "train_seed": 37001
+        },
+        {
+          "best_train_fitness": 0.22211384852588437,
+          "direction_quality": {
+            "pearson_active": 0.4059715079287942,
+            "pearson_all": 0.4059715079287942,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6784500339904826
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 362,
+            "gross_return": 0.3766518800154448,
+            "max_drawdown": 0.0051679689068833325,
+            "net_return": 0.3295918800154448,
+            "turnover": 724
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 346,
+            "gross_return": 0.34617624377974626,
+            "max_drawdown": 0.005622973702499047,
+            "net_return": 0.30126124377974633,
+            "turnover": 691
+          },
+          "test_seed": 137005,
+          "thresholds": {
+            "active_entry": 0.08008850307120477,
+            "exit_score": 0.021141725873796476,
+            "quiet_entry": 0.22806800235878077
+          },
+          "train_seed": 37001
+        },
+        {
+          "best_train_fitness": 0.23769854458496067,
+          "direction_quality": {
+            "pearson_active": 0.39122424699436287,
+            "pearson_all": 0.39122424699436287,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6662134602311353
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 361,
+            "gross_return": 0.36639302990330447,
+            "max_drawdown": 0.003611227241727688,
+            "net_return": 0.3195280299033044,
+            "turnover": 721
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 382,
+            "gross_return": 0.3550238475556229,
+            "max_drawdown": 0.003611227241727688,
+            "net_return": 0.30542884755562283,
+            "turnover": 763
+          },
+          "test_seed": 137101,
+          "thresholds": {
+            "active_entry": 0.4441652620065087,
+            "exit_score": 0.020003680697422716,
+            "quiet_entry": 0.08055868804452662
+          },
+          "train_seed": 37002
+        },
+        {
+          "best_train_fitness": 0.23769854458496067,
+          "direction_quality": {
+            "pearson_active": 0.4071170436863117,
+            "pearson_all": 0.4071170436863117,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.681849082256968
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 356,
+            "gross_return": 0.37500985701023426,
+            "max_drawdown": 0.004333332212686863,
+            "net_return": 0.32879485701023425,
+            "turnover": 711
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 376,
+            "gross_return": 0.36023301240837785,
+            "max_drawdown": 0.0043333322126869744,
+            "net_return": 0.31135301240837787,
+            "turnover": 752
+          },
+          "test_seed": 137102,
+          "thresholds": {
+            "active_entry": 0.4441652620065087,
+            "exit_score": 0.020003680697422716,
+            "quiet_entry": 0.08055868804452662
+          },
+          "train_seed": 37002
+        },
+        {
+          "best_train_fitness": 0.23769854458496067,
+          "direction_quality": {
+            "pearson_active": 0.4346080622970874,
+            "pearson_all": 0.4346080622970874,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6920462270564242
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 380,
+            "gross_return": 0.4097743631905668,
+            "max_drawdown": 0.004523993363151027,
+            "net_return": 0.3604393631905668,
+            "turnover": 759
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 400,
+            "gross_return": 0.40111900699292746,
+            "max_drawdown": 0.004136531803079199,
+            "net_return": 0.3491840069929275,
+            "turnover": 799
+          },
+          "test_seed": 137103,
+          "thresholds": {
+            "active_entry": 0.4441652620065087,
+            "exit_score": 0.020003680697422716,
+            "quiet_entry": 0.08055868804452662
+          },
+          "train_seed": 37002
+        },
+        {
+          "best_train_fitness": 0.23769854458496067,
+          "direction_quality": {
+            "pearson_active": 0.42621781308299606,
+            "pearson_all": 0.42621781308299606,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6594153636981646
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 353,
+            "gross_return": 0.37727504834394643,
+            "max_drawdown": 0.0032747621619610423,
+            "net_return": 0.33138504834394644,
+            "turnover": 706
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 373,
+            "gross_return": 0.36955349094726064,
+            "max_drawdown": 0.004089801885877542,
+            "net_return": 0.3211284909472607,
+            "turnover": 745
+          },
+          "test_seed": 137104,
+          "thresholds": {
+            "active_entry": 0.4441652620065087,
+            "exit_score": 0.020003680697422716,
+            "quiet_entry": 0.08055868804452662
+          },
+          "train_seed": 37002
+        },
+        {
+          "best_train_fitness": 0.23769854458496067,
+          "direction_quality": {
+            "pearson_active": 0.4231172836442687,
+            "pearson_all": 0.4231172836442687,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.6974847042828008
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 361,
+            "gross_return": 0.40556860410031115,
+            "max_drawdown": 0.002939203556997644,
+            "net_return": 0.3586386041003111,
+            "turnover": 722
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 394,
+            "gross_return": 0.3814885144272197,
+            "max_drawdown": 0.002939203556997644,
+            "net_return": 0.3303335144272197,
+            "turnover": 787
+          },
+          "test_seed": 137105,
+          "thresholds": {
+            "active_entry": 0.4441652620065087,
+            "exit_score": 0.020003680697422716,
+            "quiet_entry": 0.08055868804452662
+          },
+          "train_seed": 37002
+        }
+      ],
+      "scenario": "mean_reversion"
+    },
+    {
+      "records": [
+        {
+          "best_train_fitness": 0.09462124311219858,
+          "direction_quality": {
+            "pearson_active": 0.1382571926348072,
+            "pearson_all": 0.1143331269888977,
+            "pearson_inactive": 0.059007562237935934,
+            "sign_accuracy_all": 0.522093813732155
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 135,
+            "gross_return": 0.1108168727972701,
+            "max_drawdown": 0.019436220066222448,
+            "net_return": 0.0933318727972701,
+            "turnover": 269
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 153,
+            "gross_return": 0.11428566127277513,
+            "max_drawdown": 0.022501443389395623,
+            "net_return": 0.09446066127277511,
+            "turnover": 305
+          },
+          "test_seed": 147001,
+          "thresholds": {
+            "active_entry": 0.08000010648437801,
+            "exit_score": 0.1777276737227666,
+            "quiet_entry": 0.5999641533804347
+          },
+          "train_seed": 47001
+        },
+        {
+          "best_train_fitness": 0.09462124311219858,
+          "direction_quality": {
+            "pearson_active": 0.15310823831275522,
+            "pearson_all": 0.12680332747861026,
+            "pearson_inactive": -0.015558978612737487,
+            "sign_accuracy_all": 0.5377294357579878
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 117,
+            "gross_return": 0.15369735616459818,
+            "max_drawdown": 0.014345389650314705,
+            "net_return": 0.13848735616459815,
+            "turnover": 234
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 152,
+            "gross_return": 0.15071291635096423,
+            "max_drawdown": 0.01626935371456263,
+            "net_return": 0.13101791635096424,
+            "turnover": 303
+          },
+          "test_seed": 147002,
+          "thresholds": {
+            "active_entry": 0.08000010648437801,
+            "exit_score": 0.1777276737227666,
+            "quiet_entry": 0.5999641533804347
+          },
+          "train_seed": 47001
+        },
+        {
+          "best_train_fitness": 0.09462124311219858,
+          "direction_quality": {
+            "pearson_active": 0.16077673433670214,
+            "pearson_all": 0.13786440373601286,
+            "pearson_inactive": 0.0180471330174522,
+            "sign_accuracy_all": 0.5411284840244731
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 121,
+            "gross_return": 0.15024008141321715,
+            "max_drawdown": 0.014268326273846589,
+            "net_return": 0.1345750814132172,
+            "turnover": 241
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 143,
+            "gross_return": 0.15903231372079338,
+            "max_drawdown": 0.013905003289843941,
+            "net_return": 0.14050731372079334,
+            "turnover": 285
+          },
+          "test_seed": 147003,
+          "thresholds": {
+            "active_entry": 0.08000010648437801,
+            "exit_score": 0.1777276737227666,
+            "quiet_entry": 0.5999641533804347
+          },
+          "train_seed": 47001
+        },
+        {
+          "best_train_fitness": 0.09462124311219858,
+          "direction_quality": {
+            "pearson_active": 0.18294413636912,
+            "pearson_all": 0.14696087409709005,
+            "pearson_inactive": 0.03535269158580131,
+            "sign_accuracy_all": 0.5418082936777702
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 110,
+            "gross_return": 0.16469878985354797,
+            "max_drawdown": 0.01833955937440284,
+            "net_return": 0.150398789853548,
+            "turnover": 220
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 129,
+            "gross_return": 0.16007119425519933,
+            "max_drawdown": 0.0200231147640343,
+            "net_return": 0.14336619425519934,
+            "turnover": 257
+          },
+          "test_seed": 147004,
+          "thresholds": {
+            "active_entry": 0.08000010648437801,
+            "exit_score": 0.1777276737227666,
+            "quiet_entry": 0.5999641533804347
+          },
+          "train_seed": 47001
+        },
+        {
+          "best_train_fitness": 0.09462124311219858,
+          "direction_quality": {
+            "pearson_active": 0.18572459845119743,
+            "pearson_all": 0.13989681259717565,
+            "pearson_inactive": 0.006353539493166996,
+            "sign_accuracy_all": 0.530931339225017
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 106,
+            "gross_return": 0.14597740354848499,
+            "max_drawdown": 0.019621894557957344,
+            "net_return": 0.132262403548485,
+            "turnover": 211
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 131,
+            "gross_return": 0.15422843832146943,
+            "max_drawdown": 0.0210594830364747,
+            "net_return": 0.13726343832146945,
+            "turnover": 261
+          },
+          "test_seed": 147005,
+          "thresholds": {
+            "active_entry": 0.08000010648437801,
+            "exit_score": 0.1777276737227666,
+            "quiet_entry": 0.5999641533804347
+          },
+          "train_seed": 47001
+        },
+        {
+          "best_train_fitness": 0.1167758197923988,
+          "direction_quality": {
+            "pearson_active": 0.1581509832009517,
+            "pearson_all": 0.09855218259375796,
+            "pearson_inactive": -0.08754829317671874,
+            "sign_accuracy_all": 0.5282121006118287
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 164,
+            "gross_return": 0.10755415044733754,
+            "max_drawdown": 0.024245738811790065,
+            "net_return": 0.08623415044733754,
+            "turnover": 328
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 190,
+            "gross_return": 0.1127640431617628,
+            "max_drawdown": 0.022688398352143046,
+            "net_return": 0.0880640431617628,
+            "turnover": 380
+          },
+          "test_seed": 147101,
+          "thresholds": {
+            "active_entry": 0.34016606625588175,
+            "exit_score": 0.22455101695852067,
+            "quiet_entry": 0.5974607108867872
+          },
+          "train_seed": 47002
+        },
+        {
+          "best_train_fitness": 0.1167758197923988,
+          "direction_quality": {
+            "pearson_active": 0.20246843378067464,
+            "pearson_all": 0.15054950941374914,
+            "pearson_inactive": -0.011412286767156055,
+            "sign_accuracy_all": 0.5329707681849082
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 128,
+            "gross_return": 0.17054395337246614,
+            "max_drawdown": 0.013925965374407545,
+            "net_return": 0.1539689533724661,
+            "turnover": 255
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 160,
+            "gross_return": 0.16573686525484377,
+            "max_drawdown": 0.01633072875854806,
+            "net_return": 0.1450018652548438,
+            "turnover": 319
+          },
+          "test_seed": 147102,
+          "thresholds": {
+            "active_entry": 0.34016606625588175,
+            "exit_score": 0.22455101695852067,
+            "quiet_entry": 0.5974607108867872
+          },
+          "train_seed": 47002
+        },
+        {
+          "best_train_fitness": 0.1167758197923988,
+          "direction_quality": {
+            "pearson_active": 0.1507368910940144,
+            "pearson_all": 0.12307836128110033,
+            "pearson_inactive": 0.03608715041259424,
+            "sign_accuracy_all": 0.5533650577838205
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 123,
+            "gross_return": 0.19904515584244598,
+            "max_drawdown": 0.018911618700952412,
+            "net_return": 0.183120155842446,
+            "turnover": 245
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 156,
+            "gross_return": 0.1975210900413529,
+            "max_drawdown": 0.021452279096127333,
+            "net_return": 0.17730609004135292,
+            "turnover": 311
+          },
+          "test_seed": 147103,
+          "thresholds": {
+            "active_entry": 0.34016606625588175,
+            "exit_score": 0.22455101695852067,
+            "quiet_entry": 0.5974607108867872
+          },
+          "train_seed": 47002
+        },
+        {
+          "best_train_fitness": 0.1167758197923988,
+          "direction_quality": {
+            "pearson_active": 0.19767316505029428,
+            "pearson_all": 0.1530266485301468,
+            "pearson_inactive": 0.027182305695354597,
+            "sign_accuracy_all": 0.5350101971447995
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 138,
+            "gross_return": 0.1896038765237416,
+            "max_drawdown": 0.015243080031108733,
+            "net_return": 0.17166387652374157,
+            "turnover": 276
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 166,
+            "gross_return": 0.18351142885887467,
+            "max_drawdown": 0.01658766200682109,
+            "net_return": 0.16193142885887465,
+            "turnover": 332
+          },
+          "test_seed": 147104,
+          "thresholds": {
+            "active_entry": 0.34016606625588175,
+            "exit_score": 0.22455101695852067,
+            "quiet_entry": 0.5974607108867872
+          },
+          "train_seed": 47002
+        },
+        {
+          "best_train_fitness": 0.1167758197923988,
+          "direction_quality": {
+            "pearson_active": 0.185810992300652,
+            "pearson_all": 0.12851952203330808,
+            "pearson_inactive": -0.03664917092844314,
+            "sign_accuracy_all": 0.5363698164513936
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 159,
+            "gross_return": 0.1340720404964201,
+            "max_drawdown": 0.02269387028890022,
+            "net_return": 0.11346704049642012,
+            "turnover": 317
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 204,
+            "gross_return": 0.1332167172676288,
+            "max_drawdown": 0.024812982187727647,
+            "net_return": 0.10676171726762881,
+            "turnover": 407
+          },
+          "test_seed": 147105,
+          "thresholds": {
+            "active_entry": 0.34016606625588175,
+            "exit_score": 0.22455101695852067,
+            "quiet_entry": 0.5974607108867872
+          },
+          "train_seed": 47002
+        }
+      ],
+      "scenario": "volatility_gated"
+    },
+    {
+      "records": [
+        {
+          "best_train_fitness": 0.009921622685385267,
+          "direction_quality": {
+            "pearson_active": 0.02648234235681451,
+            "pearson_all": 0.02648234235681451,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.49490142760027195
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 166,
+            "gross_return": 0.01138196450251534,
+            "max_drawdown": 0.03603208371459163,
+            "net_return": -0.010133035497484656,
+            "turnover": 331
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 162,
+            "gross_return": 0.01701104676350341,
+            "max_drawdown": 0.02662132796182324,
+            "net_return": -0.003983953236496578,
+            "turnover": 323
+          },
+          "test_seed": 157001,
+          "thresholds": {
+            "active_entry": 0.5127560584039775,
+            "exit_score": 0.2366669085649895,
+            "quiet_entry": 0.12771476198700113
+          },
+          "train_seed": 57001
+        },
+        {
+          "best_train_fitness": 0.009921622685385267,
+          "direction_quality": {
+            "pearson_active": 0.013756613480046974,
+            "pearson_all": 0.013756613480046974,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.49626104690686607
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 178,
+            "gross_return": 0.010935794638209241,
+            "max_drawdown": 0.025697731096514735,
+            "net_return": -0.012139205361790755,
+            "turnover": 355
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 176,
+            "gross_return": 0.024870305819301955,
+            "max_drawdown": 0.019811733549427727,
+            "net_return": 0.002055305819301959,
+            "turnover": 351
+          },
+          "test_seed": 157002,
+          "thresholds": {
+            "active_entry": 0.5127560584039775,
+            "exit_score": 0.2366669085649895,
+            "quiet_entry": 0.12771476198700113
+          },
+          "train_seed": 57001
+        },
+        {
+          "best_train_fitness": 0.009921622685385267,
+          "direction_quality": {
+            "pearson_active": 0.014623103398365601,
+            "pearson_all": 0.014623103398365601,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.5234534330387491
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 203,
+            "gross_return": 0.011310880524232458,
+            "max_drawdown": 0.03769719349550553,
+            "net_return": -0.015079119475767526,
+            "turnover": 406
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 175,
+            "gross_return": 0.012717343769997778,
+            "max_drawdown": 0.03685004321960372,
+            "net_return": -0.009967656230002219,
+            "turnover": 349
+          },
+          "test_seed": 157003,
+          "thresholds": {
+            "active_entry": 0.5127560584039775,
+            "exit_score": 0.2366669085649895,
+            "quiet_entry": 0.12771476198700113
+          },
+          "train_seed": 57001
+        },
+        {
+          "best_train_fitness": 0.009921622685385267,
+          "direction_quality": {
+            "pearson_active": 0.034995103465742826,
+            "pearson_all": 0.034995103465742826,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.4935418082936778
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 165,
+            "gross_return": -0.00033871458792010534,
+            "max_drawdown": 0.04349987622245955,
+            "net_return": -0.021723714587920107,
+            "turnover": 329
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 159,
+            "gross_return": -0.00310232920091885,
+            "max_drawdown": 0.0446425990061247,
+            "net_return": -0.023707329200918843,
+            "turnover": 317
+          },
+          "test_seed": 157004,
+          "thresholds": {
+            "active_entry": 0.5127560584039775,
+            "exit_score": 0.2366669085649895,
+            "quiet_entry": 0.12771476198700113
+          },
+          "train_seed": 57001
+        },
+        {
+          "best_train_fitness": 0.009921622685385267,
+          "direction_quality": {
+            "pearson_active": 0.049592764630462804,
+            "pearson_all": 0.049592764630462804,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.5098572399728076
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 200,
+            "gross_return": 0.05031778768295932,
+            "max_drawdown": 0.018925248125036515,
+            "net_return": 0.02438278768295933,
+            "turnover": 399
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 189,
+            "gross_return": 0.04333116453947802,
+            "max_drawdown": 0.016677970664290293,
+            "net_return": 0.01882616453947803,
+            "turnover": 377
+          },
+          "test_seed": 157005,
+          "thresholds": {
+            "active_entry": 0.5127560584039775,
+            "exit_score": 0.2366669085649895,
+            "quiet_entry": 0.12771476198700113
+          },
+          "train_seed": 57001
+        },
+        {
+          "best_train_fitness": 0.007887477870091569,
+          "direction_quality": {
+            "pearson_active": -0.003115761267541591,
+            "pearson_all": -0.003115761267541591,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.4921821889870836
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 200,
+            "gross_return": -0.005547418763234942,
+            "max_drawdown": 0.04602819870348598,
+            "net_return": -0.03148241876323493,
+            "turnover": 399
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 249,
+            "gross_return": -0.00608445745800658,
+            "max_drawdown": 0.051481466592368914,
+            "net_return": -0.038389457458006565,
+            "turnover": 497
+          },
+          "test_seed": 157101,
+          "thresholds": {
+            "active_entry": 0.39888040390523954,
+            "exit_score": 0.102129576652357,
+            "quiet_entry": 0.4267686430680219
+          },
+          "train_seed": 57002
+        },
+        {
+          "best_train_fitness": 0.007887477870091569,
+          "direction_quality": {
+            "pearson_active": 0.000645527691598551,
+            "pearson_all": 0.000645527691598551,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.5173351461590755
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 218,
+            "gross_return": -0.0019136567082505967,
+            "max_drawdown": 0.03528976608161256,
+            "net_return": -0.030253656708250597,
+            "turnover": 436
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 259,
+            "gross_return": 0.00040220429995500157,
+            "max_drawdown": 0.03830390507340696,
+            "net_return": -0.03326779570004498,
+            "turnover": 518
+          },
+          "test_seed": 157102,
+          "thresholds": {
+            "active_entry": 0.39888040390523954,
+            "exit_score": 0.102129576652357,
+            "quiet_entry": 0.4267686430680219
+          },
+          "train_seed": 57002
+        },
+        {
+          "best_train_fitness": 0.007887477870091569,
+          "direction_quality": {
+            "pearson_active": 0.05372882534132605,
+            "pearson_all": 0.05372882534132605,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.5268524813052345
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 219,
+            "gross_return": 0.04171232630992181,
+            "max_drawdown": 0.02370110335935232,
+            "net_return": 0.013307326309921817,
+            "turnover": 437
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 251,
+            "gross_return": 0.042030341471425064,
+            "max_drawdown": 0.023407507606041503,
+            "net_return": 0.00946534147142509,
+            "turnover": 501
+          },
+          "test_seed": 157103,
+          "thresholds": {
+            "active_entry": 0.39888040390523954,
+            "exit_score": 0.102129576652357,
+            "quiet_entry": 0.4267686430680219
+          },
+          "train_seed": 57002
+        },
+        {
+          "best_train_fitness": 0.007887477870091569,
+          "direction_quality": {
+            "pearson_active": -0.01601681108283104,
+            "pearson_all": -0.01601681108283104,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.4772263766145479
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 220,
+            "gross_return": -0.015256990647650365,
+            "max_drawdown": 0.05076926715211838,
+            "net_return": -0.04385699064765036,
+            "turnover": 440
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 253,
+            "gross_return": -0.019585672684983763,
+            "max_drawdown": 0.06024157663414237,
+            "net_return": -0.05247567268498376,
+            "turnover": 506
+          },
+          "test_seed": 157104,
+          "thresholds": {
+            "active_entry": 0.39888040390523954,
+            "exit_score": 0.102129576652357,
+            "quiet_entry": 0.4267686430680219
+          },
+          "train_seed": 57002
+        },
+        {
+          "best_train_fitness": 0.007887477870091569,
+          "direction_quality": {
+            "pearson_active": -0.007381167786265518,
+            "pearson_all": -0.007381167786265518,
+            "pearson_inactive": 0.0,
+            "sign_accuracy_all": 0.5098572399728076
+          },
+          "evolved": {
+            "bars": 1470,
+            "entries": 197,
+            "gross_return": -0.009234248005654045,
+            "max_drawdown": 0.04202682030351893,
+            "net_return": -0.03477924800565404,
+            "turnover": 393
+          },
+          "fixed": {
+            "bars": 1470,
+            "entries": 237,
+            "gross_return": -0.023614398566911707,
+            "max_drawdown": 0.06379759044722032,
+            "net_return": -0.0543593985669117,
+            "turnover": 473
+          },
+          "test_seed": 157105,
+          "thresholds": {
+            "active_entry": 0.39888040390523954,
+            "exit_score": 0.102129576652357,
+            "quiet_entry": 0.4267686430680219
+          },
+          "train_seed": 57002
+        }
+      ],
+      "scenario": "null"
+    }
+  ],
+  "scenarios": [
+    "trend",
+    "mean_reversion",
+    "volatility_gated",
+    "null"
+  ],
+  "signal_features": [
+    "1h momentum",
+    "16h momentum",
+    "distance from EMA50",
+    "EMA20 slope"
+  ],
+  "test_seeds_per_model": 5,
+  "train_seeds_per_scenario": 2
+}
