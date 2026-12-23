@@ -7,6 +7,7 @@ import numpy as np
 from experiments.lowdim_threshold_prototype import (
     Thresholds,
     decode_thresholds,
+    evaluate_thresholds,
     fit_regularized_direction_core,
     threshold_positions,
 )
@@ -53,6 +54,30 @@ class TestLowDimThresholdPrototype(unittest.TestCase):
         np.testing.assert_allclose(weights_a, weights_b)
         np.testing.assert_allclose(center_a, center_b)
         self.assertAlmostEqual(scale_a, scale_b)
+
+    def test_evaluation_charges_entry_and_terminal_close_costs(self) -> None:
+        features = np.zeros((300, 7), dtype=np.float64)
+        features[:, 0] = 1.0
+        open_prices = np.ones(300, dtype=np.float64)
+        one_side_cost = np.zeros(300, dtype=np.float64)
+        one_side_cost[129] = 0.001
+        one_side_cost[201] = 0.003
+
+        metrics = evaluate_thresholds(
+            np.full(3, -20.0),
+            features,
+            open_prices,
+            one_side_cost,
+            128,
+            200,
+            np.array([1.0, 0.0, 0.0]),
+            np.zeros(3),
+            0.1,
+        )
+
+        self.assertEqual(metrics["entries"], 1)
+        self.assertEqual(metrics["turnover"], 2)
+        self.assertAlmostEqual(float(metrics["net_return"]), -0.004)
 
 
 if __name__ == "__main__":

@@ -140,13 +140,18 @@ def evaluate_thresholds(
     score = build_direction_score(
         features, direction_weights, direction_center, signal_scale, direction_indices
     )
-    positions = threshold_positions(score, features[:, 6], thresholds)
+    # Each scored segment begins flat so positions from feature warm-up do not
+    # carry exposure into a window whose PnL has not been counted.
+    held = threshold_positions(score[start:stop], features[start:stop, 6], thresholds)
     returns = compute_open_to_open_returns(open_prices)[start:stop]
-    held = positions[start:stop]
     previous = np.concatenate((np.array([0], dtype=np.int8), held[:-1]))
     turnover = np.abs(held.astype(np.int16) - previous.astype(np.int16))
     costs = one_side_cost[start + 1 : stop + 1] * turnover
     net = held * returns - costs
+    if held[-1] != 0:
+        # Match the backtest engine's close_on_end fill at open[stop + 1].
+        net[-1] -= one_side_cost[stop + 1] * abs(int(held[-1]))
+        turnover[-1] += abs(int(held[-1]))
     equity = np.cumsum(net)
     peak = np.maximum.accumulate(np.maximum(0.0, equity))
     max_drawdown = float(np.max(peak - equity)) if len(equity) else 0.0
