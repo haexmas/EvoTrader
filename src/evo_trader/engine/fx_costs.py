@@ -23,6 +23,7 @@ def _compute_schedules_kernel(
     timestamps: np.ndarray,
     has_utc_timestamps: bool,
     has_dataset_spread: bool,
+    spread_varies_by_bar: bool,
     dataset_spread_cost: np.ndarray,
     fee_rate: float,
     commission_rate: float,
@@ -60,14 +61,17 @@ def _compute_schedules_kernel(
             hour = int(sec_in_day // 3_600)
             weekday = int((days + 3) % 7)  # Mo=0 .. So=6
 
-            # 1. Rollover-Spread-Ausweitung (nur wenn kein expliziter Kerzen-Spread aus MT5 vorliegt)
-            if not has_dataset_spread and rollover_start_hour >= 0 and rollover_end_hour >= 0:
+            # 1. Rollover-Spread-Ausweitung (entfaellt nur bei echtem Spread je Kerze, der sie schon enthaelt)
+            if not spread_varies_by_bar and rollover_start_hour >= 0 and rollover_end_hour >= 0:
                 if rollover_start_hour <= rollover_end_hour:
                     in_roll = rollover_start_hour <= hour < rollover_end_hour
                 else:
                     in_roll = (hour >= rollover_start_hour) or (hour < rollover_end_hour)
                 if in_roll:
-                    cost_t = cost_t * rollover_spread_mult
+                    if has_dataset_spread:
+                        cost_t = dataset_spread_cost[t] * rollover_spread_mult + commission_rate
+                    else:
+                        cost_t = cost_t * rollover_spread_mult
 
             # 2. Einmal pro Kalendertag zur Swap-Stunde Overnight-Carry buchen (inkl. M15/M30-Sicherheit)
             if swap_hour_utc >= 0 and hour >= swap_hour_utc and days != prev_swap_day:
@@ -103,6 +107,7 @@ def build_fx_execution_schedules(
         timestamps=dataset.timestamps,
         has_utc_timestamps=dataset.has_utc_timestamps,
         has_dataset_spread=use_ds_spread,
+        spread_varies_by_bar=use_ds_spread and not dataset.spread_is_constant,
         dataset_spread_cost=ds_spread,
         fee_rate=exec_cfg.fee_rate,
         commission_rate=exec_cfg.commission_rate,

@@ -63,6 +63,12 @@ path = "/path/to/fwbg/data/dukascopy/datasource/EURUSD_HOUR_1.csv"
 extra_train_paths = ["/path/to/fwbg/data/dukascopy/datasource/GBPUSD_HOUR_1.csv"]
 ```
 
+Enthalten die Dateien Spreads in Pips oder Points und haben die Paare verschiedene
+Pip-Groessen, gib mit `extra_train_pip_sizes` einen Wert je Zusatzpaar an, zum
+Beispiel `[0.0001, 0.01]` fuer `GBPUSD` und `USDJPY`. Passt die Pip-Groesse nicht
+zu einem G10-Paar, bricht der Loader ab. Stehen die Kerzen in Broker-Serverzeit
+statt in UTC, setze `server_timezone` (zum Beispiel `"NY+7"`).
+
 ## Ergebnisse & trainierte Gewichte exportieren
 
 ```bash
@@ -73,5 +79,5 @@ evo-trader --config configs/forex_majors_1h.toml --export-dir results/fx_h1
 python scripts/plot_oos_equity.py --csv results/fx_h1/oos_equity_curve.csv
 
 # Optional (Windows mit MetaTrader 5): Historie inkl. Broker-Spread direkt exportieren
-python scripts/export_mt5_forex_utc.py --symbol EURUSD --timeframe H1 --bars 25000
+python scripts/export_mt5_forex_utc.py --symbol EURUSD --timeframe H1 --bars 25000 --server-timezone NY+7
 ```

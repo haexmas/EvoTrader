@@ -48,11 +48,23 @@ def load_toml_dict(path: str | Path) -> dict[str, Any]:
 class DataConfig:
     path: str = ""
     extra_train_paths: list[str] = field(default_factory=list)
+    extra_train_pip_sizes: list[float] = field(default_factory=list)  # Leer => pip_size; sonst ein Wert je Zusatzpaar
     synthetic_mode: str = "forex"  # "forex" (24/5 mit Sessions) oder "generic" (24/7)
     synthetic_bars: int = 18_000
     pip_size: float = 0.0001       # 0.0001 fuer EUR/USD, GBP/USD; 0.01 fuer USD/JPY
     point_size: float = 0.0        # Optional fuer MT5 <SPREAD> in Points (0.0 => pip_size / 10)
+    server_timezone: str = "UTC"   # Zeitzone der Kerzenstempel: "UTC", IANA-Name oder "NY+7" (uebliche MT5-Serverzeit)
     seed: int = 42
+
+    def extra_train_sources(self) -> list[tuple[str, float, float]]:
+        """Pfad, Pip- und Point-Groesse je Zusatzpaar; das Verhaeltnis Point/Pip gilt fuer alle Paare."""
+        pips = self.extra_train_pip_sizes or [self.pip_size] * len(self.extra_train_paths)
+        if len(pips) != len(self.extra_train_paths):
+            raise ValueError(
+                "extra_train_pip_sizes muss genau einen Wert je Eintrag in extra_train_paths enthalten."
+            )
+        points_per_pip = self.point_size / self.pip_size
+        return [(path, pip, pip * points_per_pip) for path, pip in zip(self.extra_train_paths, pips)]
 
 
 @dataclass
