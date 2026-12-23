@@ -91,6 +91,15 @@ class TestCrossfitReport(unittest.TestCase):
         self.assertIn("5 test paths per cluster. CMA-ES uses 3 generations × 7 candidates", report)
         self.assertNotIn("contrast passes", report)
 
+    def test_signal_retention_wording_follows_the_delta_sign(self) -> None:
+        self.assertIn("what the gate costs when", reporting.render_report(self.frozen))
+        result = copy.deepcopy(self.frozen)
+        for cell in result["cells"]:
+            if cell["condition"] == "stationary" and cell["gate_mode"] != "off":
+                for cluster in cell["clusters"]:
+                    cluster["mean_net"] += 1.0
+        self.assertIn("what the gate adds when", reporting.render_report(result))
+
 
 if __name__ == "__main__":
     unittest.main()

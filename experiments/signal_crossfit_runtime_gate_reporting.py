@@ -140,7 +140,7 @@ def render_report(result: dict[str, Any]) -> str:
             f'[{low:.4%}, {high:.4%}] | {item["median_paired_delta"]:.4%} | '
             f'[{q1:.4%}, {q3:.4%}] | {item["raw_t_p"]:.4g} | '
             f'{item["holm_t_p"]:.4g} | {item["sign_test_p"]:.4g} | '
-            f'{item["positive_clusters"]}/30 |'
+            f'{item["positive_clusters"]}/{protocol["clusters"]} |'
         )
     lookup = {
         (cell["condition"], cell["cost_multiplier"], cell["fit_mode"], cell["gate_mode"]): cell
@@ -174,7 +174,7 @@ def render_report(result: dict[str, Any]) -> str:
             f'- For stationary at C=1 with the gate off, chronological OOF changes net return by {stationary_fit["mean_paired_delta"]:.2%} versus the in-sample fit; this primary contrast {_holm_verdict(stationary_fit)} the four-test Holm correction (Holm p={stationary_fit["holm_t_p"]:.4g}).',
             f'- For collapse at C=1 with OOF calibration, enabling the runtime gate changes mean net return from {collapse_off["mean_net"]:.2%} to {collapse_gate["mean_net"]:.2%} and turnover from {collapse_off["mean_turnover"]:.1f} to {collapse_gate["mean_turnover"]:.1f}; the paired mean delta is {collapse_test["mean_paired_delta"]:.2%}. This primary contrast {_holm_verdict(collapse_test)} the four-test Holm correction (Holm p={collapse_test["holm_t_p"]:.4g}). The gated mean net return is {gated_sign}.',
             f'- For null at C=1, the gate changes mean net return from {null_oof["mean_net"]:.2%} to {null_gate["mean_net"]:.2%} and turnover from {null_oof["mean_turnover"]:.1f} to {null_gate["mean_turnover"]:.1f}; this primary contrast {_holm_verdict(null_test)} the four-test Holm correction (Holm p={null_test["holm_t_p"]:.4g}).',
-            f'- Signal retention: for stationary at C=1 with OOF calibration, the gate changes mean net return from {stationary_off["mean_net"]:.2%} to {stationary_gate["mean_net"]:.2%}. The paired mean delta is {retention_delta:.2%} with an unadjusted 95% t interval of [{retention_ci[0]:.2%}, {retention_ci[1]:.2%}], which {_zero_verdict(retention_ci)}. This comparison is secondary, but it measures what the gate costs when the signal persists and must be weighed against the collapse result.',
+            f'- Signal retention: for stationary at C=1 with OOF calibration, the gate changes mean net return from {stationary_off["mean_net"]:.2%} to {stationary_gate["mean_net"]:.2%}. The paired mean delta is {retention_delta:.2%} with an unadjusted 95% t interval of [{retention_ci[0]:.2%}, {retention_ci[1]:.2%}], which {_zero_verdict(retention_ci)}. This comparison is secondary, but it measures what the gate {"costs" if retention_delta < 0.0 else "adds"} when the signal persists and must be weighed against the collapse result.',
             f'- At C=5 in collapse, the OOF gate changes mean net return from {collapse_cost_off["mean_net"]:.2%} to {collapse_cost_gate["mean_net"]:.2%}, with turnover {collapse_cost_off["mean_turnover"]:.1f} to {collapse_cost_gate["mean_turnover"]:.1f}. This cost-stress result is descriptive.',
             "",
             "## Scope limits",
