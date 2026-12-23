@@ -78,6 +78,29 @@ class TestInputGuards(unittest.TestCase):
         self.assertEqual(server_time_to_utc(server, "Europe/Athens")[1], _epoch("2024-03-19 22:00"))
         self.assertIs(server_time_to_utc(server, "UTC"), server)
 
+    def test_server_timezone_leaves_explicit_offsets_alone(self) -> None:
+        naive = pd.date_range("2024-01-10 12:00", periods=60, freq="h")
+        expected = _epoch("2024-01-10 10:00")
+        stamps = {
+            "naive": naive.strftime("%Y-%m-%dT%H:%M:%S"),
+            "offset": naive.strftime("%Y-%m-%dT%H:%M:%S+02:00"),
+            "zulu": (naive - pd.Timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bars.csv"
+
+            def first_timestamp(values: list[str]) -> int:
+                pd.DataFrame(
+                    {"timestamp": values, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}
+                ).to_csv(path, index=False)
+                return int(load_ohlcv_file(path, server_timezone="Europe/Athens").timestamps[0])
+
+            for name, values in stamps.items():
+                with self.subTest(name):
+                    self.assertEqual(first_timestamp(list(values)), expected)
+            with self.assertRaisesRegex(ValueError, "mischt"):
+                first_timestamp([*stamps["naive"][:30], *stamps["offset"][30:]])
+
     def test_rollover_widens_constant_but_not_per_bar_spread(self) -> None:
         base = generate_synthetic_forex_ohlcv(n_bars=200, seed=3)
         spread = np.full(base.n_bars, 0.00004)

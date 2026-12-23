@@ -10,6 +10,21 @@ import pandas as pd
 _G10_PAIR = re.compile(r"(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|NOK|SEK)(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|NOK|SEK)")
 
 
+_EXPLICIT_OFFSET = re.compile(r"(?:Z|UTC|GMT|\d{2}:\d{2}\S*\s?[+-]\d{2}(?::?\d{2})?)\s*$", re.IGNORECASE)
+
+
+def _has_explicit_offset(raw: pd.Series, source: str) -> bool:
+    """True, wenn die Zeitstempel ihre Zeitzone selbst nennen; gemischte Dateien sind nicht eindeutig."""
+    if isinstance(raw.dtype, pd.DatetimeTZDtype):
+        return True
+    if pd.api.types.is_datetime64_any_dtype(raw.dtype):
+        return False
+    explicit = raw.astype(str).str.contains(_EXPLICIT_OFFSET)
+    if explicit.any() and not explicit.all():
+        raise ValueError(f"{source} mischt Zeitstempel mit und ohne Zeitzonenangabe.")
+    return bool(explicit.all())
+
+
 def server_time_to_utc(timestamps: np.ndarray, server_timezone: str) -> np.ndarray:
     """Rechnet Wanduhr-Sekunden der Broker-Serverzeit in echte Unix-Sekunden (UTC) um.
 
@@ -137,7 +152,8 @@ def load_ohlcv_file(
     """
     Laedt Standard-CSV/Parquet-Dateien sowie MetaTrader-4/5-Exporte
     (<DATE>, <TIME>, <OPEN>, <HIGH>, <LOW>, <CLOSE>, <TICKVOL>, <SPREAD>).
-    `server_timezone` gibt an, in welcher Zeitzone die Kerzenstempel der Datei stehen.
+    `server_timezone` gibt an, in welcher Zeitzone die Kerzenstempel der Datei stehen. Stempel mit eigener
+    Zeitzonenangabe (`Z`, `+02:00`) sind schon eindeutig und werden nicht noch einmal umgerechnet.
     """
     file_path = Path(path)
     if not file_path.exists():
@@ -194,8 +210,10 @@ def load_ohlcv_file(
         raise ValueError(f"Fehlende Pflichtspalten in {file_path.name}: {missing}")
 
     has_utc_ts = False
+    convert_server_time = server_timezone.upper() != "UTC"
     if "date" in df.columns and "time" in df.columns and "timestamp" not in df.columns:
         dt_str = df["date"].astype(str).str.strip() + " " + df["time"].astype(str).str.strip()
+        convert_server_time = convert_server_time and not _has_explicit_offset(dt_str, file_path.name)
         parsed_dt = pd.to_datetime(dt_str, utc=True, format="mixed")
         df["_ts_sec"] = (parsed_dt - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta("1s")
         df = df.sort_values("_ts_sec").drop_duplicates(subset=["_ts_sec"], keep="last").reset_index(drop=True)
@@ -214,6 +232,7 @@ def load_ohlcv_file(
                     df[ts_col].to_numpy()
                 )
             else:
+                convert_server_time = convert_server_time and not _has_explicit_offset(raw_ts, file_path.name)
                 parsed_dt = pd.to_datetime(raw_ts, utc=True, format="mixed")
                 df["_ts_sec"] = (parsed_dt - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta("1s")
                 df = df.sort_values("_ts_sec").drop_duplicates(subset=["_ts_sec"], keep="last").reset_index(drop=True)
@@ -223,7 +242,7 @@ def load_ohlcv_file(
             timestamps = np.arange(len(df), dtype=np.int64)
             has_utc_ts = False
 
-    if has_utc_ts:
+    if has_utc_ts and convert_server_time:
         timestamps = server_time_to_utc(timestamps, server_timezone)
 
     close_arr = np.ascontiguousarray(df["close"].to_numpy(dtype=np.float64))

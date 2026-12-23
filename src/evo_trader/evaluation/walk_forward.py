@@ -126,7 +126,7 @@ def run_walk_forward(
         for aux_m in aux_prepared:
             aux_end = _resolve_aux_train_end(primary.dataset, aux_m.dataset, split)
             aux_start = max(wf.warmup_bars, aux_end - wf.train_bars)
-            if aux_end - wf.episode_len > aux_start:
+            if aux_end - wf.episode_len >= aux_start:
                 market_windows.append((aux_m, aux_start, aux_end - wf.episode_len))
 
         val_anchor_starts = np.linspace(
