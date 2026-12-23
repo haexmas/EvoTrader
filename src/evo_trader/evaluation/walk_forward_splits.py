@@ -21,6 +21,10 @@ def build_walk_forward_splits(
         raise ValueError("train_bars und val_bars muessen groesser als episode_len sein.")
     if step_bars <= 0 or test_bars <= 0:
         raise ValueError("step_bars und test_bars muessen positiv sein.")
+    if step_bars < test_bars:
+        raise ValueError(
+            "step_bars muss mindestens test_bars betragen, sonst zaehlen ueberlappende OOS-Kerzen mehrfach."
+        )
 
     max_valid_end = n_bars - 2
     splits: list[WalkForwardSplit] = []
@@ -63,7 +67,8 @@ def _resolve_aux_train_end(
     split: WalkForwardSplit,
 ) -> int:
     """Bestimmt kausal das zulaessige Trainingsende in einem Zusatz-Paar ohne Zeit-Leak."""
+    max_train_end = aux_ds.n_bars - 2
     if primary_ds.has_utc_timestamps and aux_ds.has_utc_timestamps:
         cutoff_ts = int(primary_ds.timestamps[split.train_end - 1])
-        return int(np.searchsorted(aux_ds.timestamps, cutoff_ts, side="right"))
-    return min(split.train_end, aux_ds.n_bars - 2)
+        return min(int(np.searchsorted(aux_ds.timestamps, cutoff_ts, side="right")), max_train_end)
+    return min(split.train_end, max_train_end)

@@ -12,6 +12,9 @@ from evo_trader.data.synthetic import generate_synthetic_forex_ohlcv, generate_s
 from evo_trader.evaluation.walk_forward import run_walk_forward
 
 
+DEFAULT_CONFIG_PATH = Path("configs/forex_majors_1h.toml")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Modulares Walk-Forward-Training fuer evolutionaere Forex- & Krypto-Agents."
@@ -19,8 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--config",
         type=str,
-        default="configs/forex_majors_1h.toml",
-        help="Pfad zur TOML-Konfigurationsdatei.",
+        default=None,
+        help=f"Pfad zur TOML-Konfigurationsdatei (Standard: {DEFAULT_CONFIG_PATH}, falls vorhanden).",
     )
     parser.add_argument(
         "--export-dir",
@@ -30,8 +33,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    cfg_path = Path(args.config)
-    cfg = ExperimentConfig.from_toml(cfg_path) if cfg_path.exists() else ExperimentConfig()
+    if args.config is not None:
+        cfg_path = Path(args.config)
+        if not cfg_path.is_file():
+            parser.error(f"Konfigurationsdatei nicht gefunden: {cfg_path}")
+        cfg = ExperimentConfig.from_toml(cfg_path)
+    elif DEFAULT_CONFIG_PATH.is_file():
+        cfg = ExperimentConfig.from_toml(DEFAULT_CONFIG_PATH)
+    else:
+        print(f"[Hinweis] {DEFAULT_CONFIG_PATH} fehlt - es gelten die eingebauten Standardwerte.")
+        cfg = ExperimentConfig()
 
     if not HAS_NUMBA:
         print(
@@ -43,11 +54,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if cfg.data.path:
         dataset = load_ohlcv_file(
-            cfg.data.path, pip_size=cfg.data.pip_size, point_size=cfg.data.point_size
+            cfg.data.path,
+            pip_size=cfg.data.pip_size,
+            point_size=cfg.data.point_size,
+            server_timezone=cfg.data.server_timezone,
         )
-        for aux_p in cfg.data.extra_train_paths:
+        for aux_p, aux_pip, aux_point in cfg.data.extra_train_sources():
             extra_datasets.append(
-                load_ohlcv_file(aux_p, pip_size=cfg.data.pip_size, point_size=cfg.data.point_size)
+                load_ohlcv_file(
+                    aux_p,
+                    pip_size=aux_pip,
+                    point_size=aux_point,
+                    server_timezone=cfg.data.server_timezone,
+                )
             )
         print(
             f"Marktdaten geladen: {cfg.data.path} ({dataset.n_bars} Kerzen, "

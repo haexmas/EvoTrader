@@ -20,7 +20,7 @@ Waehrend Krypto keinen festen Banken-Handelstag kennt, wird der Devisenmarkt sta
 ### B. Rollover-Spread-Ausweitung (21:00–23:00 UTC)
 Zwischen dem New-York-Close (17:00 EST) und dem Tokio-Start ziehen sich viele Banken-Quotes kurz zurueck. Selbst auf ECN-Konten weiten sich Spreads in dieser Stunde oft auf das **2- bis 5-Fache** aus.
 - Wenn dein CSV aus MetaTrader 5 eine echte `<SPREAD>`-Spalte mitbringt, nutzt `use_dataset_spread = true` automatisch den historischen Spread jeder Kerze (umgerechnet ueber `pip_size` bzw. Point-Groesse).
-- Fehlt eine Spread-Spalte, multipliziert `rollover_spread_mult = 2.5` die Kosten zwischen `rollover_start_hour_utc = 21` und `rollover_end_hour_utc = 23`, sodass die Evolution lernt, genau in dieser illiquiden Stunde nicht unnoetig umzuschichten.
+- Fehlt eine Spread-Spalte oder liegt nur ein fester `spread_p90` aus `.quality.json` vor, multipliziert `rollover_spread_mult = 2.5` die Kosten zwischen `rollover_start_hour_utc = 21` und `rollover_end_hour_utc = 23`, sodass die Evolution lernt, genau in dieser illiquiden Stunde nicht unnoetig umzuschichten.
 
 ### C. Overnight-Swaps / Carry & Mittwochs-3x-Swap
 Wer Forex-Positionen ueber `swap_hour_utc = 22` haelt, zahlt oder verdient die Zinsdifferenz der beiden Waehrungen (abzueglich Broker-Markup). Wegen der T+2-Abwicklung im Spot-FX wird am Mittwochabend (`triple_swap_weekday = 2`) ueblicherweise der dreifache Tagesswap fuer das Wochenende gebucht. Ueber `swap_long_daily` und `swap_short_daily` fliessen diese Haltekosten direkt in jede Episode ein.
@@ -38,7 +38,7 @@ Die Simulation rechnet intern auf **ungehebeltem 1x-Nominal** (ohne Margin-Hebel
 
 `evo_trader.data.loader.load_ohlcv_file` akzeptiert sowohl klassische CSV/Parquet-Dateien als auch direkte **MetaTrader-4/5-Historienexporte** (Tab- oder Komma-getrennt):
 - Automatisch erkannte Spalten: `open`, `high`, `low`, `close`, `volume` / `<tickvol>`, optional `timestamp` oder getrennt `<date>` + `<time>`, sowie optional `<spread>` (in Punkten, skaliert mit `point_size`) oder `spread_bps`.
-- **Wichtig:** Achte beim Export historischer Forex-Daten auf eine **einheitliche Zeitzone** (idealerweise durchgehend **UTC**, z. B. aus Dukascopy, OANDA oder Python-`MetaTrader5`-API), damit Session-Stunden und Freitags-Close exakt sitzen.
+- **Wichtig:** Achte beim Export historischer Forex-Daten auf eine **einheitliche Zeitzone** (idealerweise durchgehend **UTC**, z. B. aus Dukascopy oder OANDA), damit Session-Stunden und Freitags-Close exakt sitzen. MT5 liefert Kerzen in Broker-Serverzeit, auch ueber die Python-API. Gib die Zeitzone dann beim Export mit `--server-timezone` oder beim Laden mit `data.server_timezone` an, aber nicht an beiden Stellen. Ueblich ist `"NY+7"`; pruefe es am Volumensprung zum London-Open.
 
 ## 5. Diagnose-Playbook nach dem ersten echten Walk-Forward-Lauf
 

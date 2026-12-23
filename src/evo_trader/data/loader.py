@@ -3,8 +3,40 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+import re
 import numpy as np
 import pandas as pd
+
+_G10_PAIR = re.compile(r"(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|NOK|SEK)(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|NOK|SEK)")
+
+
+def server_time_to_utc(timestamps: np.ndarray, server_timezone: str) -> np.ndarray:
+    """Rechnet Wanduhr-Sekunden der Broker-Serverzeit in echte Unix-Sekunden (UTC) um.
+
+    "NY+7" ist die uebliche MT5-Serverzeit (Tageswechsel um 17:00 New York, US-Sommerzeit).
+    """
+    if server_timezone.upper() == "UTC":
+        return timestamps
+    wall_clock = pd.to_datetime(timestamps, unit="s")
+    if server_timezone.upper() == "NY+7":
+        wall_clock = wall_clock - pd.Timedelta(hours=7)
+        server_timezone = "America/New_York"
+    utc = wall_clock.tz_localize(server_timezone).tz_convert("UTC")
+    seconds = (utc - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta("1s")
+    return np.ascontiguousarray(np.asarray(seconds, dtype=np.int64))
+
+
+def _require_plausible_pip_size(symbol: str, pip_size: float) -> None:
+    """Bricht ab, wenn die Pip-Groesse eines G10-Paares um mehr als Faktor 10 daneben liegt."""
+    match = _G10_PAIR.search(symbol.upper())
+    if match is None:
+        return
+    expected = 0.01 if match.group(1) == "JPY" else 0.0001
+    if not expected / 10.5 <= pip_size <= expected * 10.5:
+        raise ValueError(
+            f"pip_size={pip_size:g} passt nicht zu {match.group(0)} (erwartet etwa {expected:g}). "
+            "Setze data.pip_size bzw. data.extra_train_pip_sizes je Zusatzpaar."
+        )
 
 
 def _normalize_numeric_timestamps_to_unix_sec(arr: np.ndarray) -> tuple[np.ndarray, bool]:
@@ -51,6 +83,7 @@ class OHLCVDataset:
     close: np.ndarray
     volume: np.ndarray
     spread_cost: np.ndarray | None = None  # Optionale halbe Spread-Kosten als relativer Preisanteil
+    spread_is_constant: bool = False  # True: ein Gesamtwert fuer alle Kerzen statt Spread je Kerze
     has_utc_timestamps: bool = True
     symbol: str = "SYNTH"
 
@@ -99,10 +132,12 @@ def load_ohlcv_file(
     path: str | Path,
     pip_size: float = 0.0001,
     point_size: float = 0.0,
+    server_timezone: str = "UTC",
 ) -> OHLCVDataset:
     """
     Laedt Standard-CSV/Parquet-Dateien sowie MetaTrader-4/5-Exporte
     (<DATE>, <TIME>, <OPEN>, <HIGH>, <LOW>, <CLOSE>, <TICKVOL>, <SPREAD>).
+    `server_timezone` gibt an, in welcher Zeitzone die Kerzenstempel der Datei stehen.
     """
     file_path = Path(path)
     if not file_path.exists():
@@ -188,17 +223,23 @@ def load_ohlcv_file(
             timestamps = np.arange(len(df), dtype=np.int64)
             has_utc_ts = False
 
+    if has_utc_ts:
+        timestamps = server_time_to_utc(timestamps, server_timezone)
+
     close_arr = np.ascontiguousarray(df["close"].to_numpy(dtype=np.float64))
 
     spread_cost: np.ndarray | None = None
+    spread_is_constant = False
     if "spread_bps" in df.columns:
         raw_bps = np.maximum(0.0, df["spread_bps"].to_numpy(dtype=np.float64))
         spread_cost = np.ascontiguousarray(0.5 * raw_bps * 1e-4)
     elif "spread_pips" in df.columns:
+        _require_plausible_pip_size(file_path.stem, pip_size)
         raw_pips = np.maximum(0.0, df["spread_pips"].to_numpy(dtype=np.float64))
         spread_cost = np.ascontiguousarray(0.5 * (raw_pips * pip_size) / np.maximum(close_arr, 1e-12))
     elif "spread" in df.columns:
         eff_point = point_size if point_size > 0.0 else (pip_size * 0.1)
+        _require_plausible_pip_size(file_path.stem, eff_point * 10.0)
         raw_pts = np.maximum(0.0, df["spread"].to_numpy(dtype=np.float64))
         spread_cost = np.ascontiguousarray(0.5 * (raw_pts * eff_point) / np.maximum(close_arr, 1e-12))
 
@@ -229,6 +270,7 @@ def load_ohlcv_file(
                 spread_cost = np.ascontiguousarray(
                     0.5 * spread_price / np.maximum(close_arr, 1e-12)
                 )
+                spread_is_constant = True
 
     dataset = OHLCVDataset(
         timestamps=timestamps,
@@ -238,6 +280,7 @@ def load_ohlcv_file(
         close=close_arr,
         volume=np.ascontiguousarray(df["volume"].to_numpy(dtype=np.float64)),
         spread_cost=spread_cost,
+        spread_is_constant=spread_is_constant,
         has_utc_timestamps=has_utc_ts,
         symbol=file_path.stem.upper(),
     )

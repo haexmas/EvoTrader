@@ -3,7 +3,10 @@ Hilfsskript zum direkten Exportieren sauberer UTC-Kerzen (inkl. echtem Broker-Sp
 aus MetaTrader 5 (Windows) in das CSV-Format von evo-trader.
 
 Voraussetzung: pip install MetaTrader5 pandas
-Beispiel:      python scripts/export_mt5_forex_utc.py --symbol EURUSD --timeframe H1 --bars 25000
+Beispiel:      python scripts/export_mt5_forex_utc.py --symbol EURUSD --timeframe H1 --bars 25000 --server-timezone NY+7
+
+MT5 liefert Kerzenzeiten in der Serverzeit des Brokers. `--server-timezone` ist deshalb Pflicht:
+"NY+7" (uebliche Forex-Serverzeit), ein IANA-Name wie "Europe/Athens" oder "UTC".
 """
 
 from __future__ import annotations
@@ -12,8 +15,10 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
+from evo_trader.data.loader import server_time_to_utc
 
-def export_from_mt5(symbol: str, timeframe_str: str, n_bars: int, out_dir: Path) -> Path:
+
+def export_from_mt5(symbol: str, timeframe_str: str, n_bars: int, out_dir: Path, server_timezone: str) -> Path:
     try:
         import MetaTrader5 as mt5
     except ImportError as exc:
@@ -42,11 +47,9 @@ def export_from_mt5(symbol: str, timeframe_str: str, n_bars: int, out_dir: Path)
             raise RuntimeError(f"Keine Historie fuer {symbol} erhalten: {mt5.last_error()}")
 
         df = pd.DataFrame(rates)
-        # MT5 liefert 'time' als Unix-Sekunden (Achtung: manche Broker nutzen Serverzeit EET/EEST statt UTC;
-        # pruefe im Zweifel den London-Open-Volumensprung um 07:00/08:00 UTC!)
         out_df = pd.DataFrame(
             {
-                "timestamp": df["time"].astype("int64"),
+                "timestamp": server_time_to_utc(df["time"].to_numpy(dtype="int64"), server_timezone),
                 "open": df["open"],
                 "high": df["high"],
                 "low": df["low"],
@@ -70,8 +73,9 @@ def main() -> None:
     parser.add_argument("--timeframe", type=str, default="H1")
     parser.add_argument("--bars", type=int, default=25_000)
     parser.add_argument("--out-dir", type=str, default="data")
+    parser.add_argument("--server-timezone", type=str, required=True, help='"NY+7", IANA-Name oder "UTC".')
     args = parser.parse_args()
-    export_from_mt5(args.symbol, args.timeframe, args.bars, Path(args.out_dir))
+    export_from_mt5(args.symbol, args.timeframe, args.bars, Path(args.out_dir), args.server_timezone)
 
 
 if __name__ == "__main__":
