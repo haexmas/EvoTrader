@@ -15,6 +15,7 @@ from evotrader_fx_s32.ablation_suite import run_exploratory_mechanism_ablations
 from evotrader_fx_s32.bis_policy_rates import build_bis_candidate_urls
 from evotrader_fx_s32.cftc_tff_positioning import build_cftc_tff_urls
 from evotrader_fx_s32 import bis_policy_rates, cftc_tff_positioning
+from evotrader_fx_s32.macro_common import assert_final_postmortem_date
 from evotrader_fx_s32.macro_fetchers import BIS_AREA_MAP, TFF_CME_CONTRACTS
 from evotrader_fx_s32.frozen_cost_audit import (
     _spot_value_date,
@@ -22,7 +23,6 @@ from evotrader_fx_s32.frozen_cost_audit import (
 )
 from evotrader_fx_s32.panel_builder import _read_cutoff_bounded_h1_csv
 from evotrader_fx_s32.s33d_preholdout_dry_run import (
-    _assert_final_postmortem_date,
     _one_time_postmortem_lock,
     _verify_final_archive_coverage,
     _validate_final_window,
@@ -44,7 +44,7 @@ class TestS33CostAuditAndAblationSuite(unittest.TestCase):
 
     def test_final_postmortem_calendar_gate_and_one_time_lock(self) -> None:
         with self.assertRaisesRegex(RuntimeError, "bis 2027-01-01"):
-            _assert_final_postmortem_date(datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc))
+            assert_final_postmortem_date(datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc))
 
         with tempfile.TemporaryDirectory() as tmp:
             lock_path = Path(tmp) / "postmortem.lock"

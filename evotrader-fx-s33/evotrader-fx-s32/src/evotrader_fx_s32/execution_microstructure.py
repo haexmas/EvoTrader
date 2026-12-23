@@ -11,6 +11,7 @@ from evotrader_fx_s32.panel_builder import (
     HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
     NY_TZ,
     _read_cutoff_bounded_h1_csv,
+    fill_missing_bars,
 )
 
 
@@ -89,6 +90,14 @@ def extract_execution_microstructure(
         w_sp = 0.5 * np.maximum(0.0, np.maximum(s09, s10)) / np.where(np.isfinite(o10), o10, 1.0)
         rng_rel = np.maximum(0.0, (h10 - l10) / np.where(np.isfinite(o10), o10, 1.0))
         s11_half = 0.5 * np.maximum(0.0, s10) / np.where(np.isfinite(c10) & (c10 > 0), c10, 1.0)
+
+        if not panel.registered_s32_conventions:
+            # Ohne 10:00-NY-Kerze gilt wie im Panel die naechste vorhandene, sonst waere der Ausstieg kostenlos.
+            has_bar = np.isfinite(b10_al["O"].to_numpy(dtype=np.float64))
+            w_sp, rng_rel, s11_half, c10 = (
+                fill_missing_bars(np.where(has_bar, values, np.nan)[:, None])[:, 0]
+                for values in (w_sp, rng_rel, s11_half, c10)
+            )
 
         worst_half_sp[:, j] = np.nan_to_num(w_sp, nan=0.0)
         range_10_11[:, j] = np.nan_to_num(rng_rel, nan=0.0)

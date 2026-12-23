@@ -92,7 +92,9 @@ def run_exploratory_mechanism_ablations(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     bis_rates = load_or_fetch_bis_policy_rates(macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE)
-    cftc_tff = load_or_fetch_cftc_tff(macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE)
+    cftc_tff = load_or_fetch_cftc_tff(
+        macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE, use_release_calendar=False
+    )
     panel = build_daily_10ny_panel(
         dukascopy_dir=dukascopy_dir,
         bis_rates=bis_rates,
@@ -100,6 +102,7 @@ def run_exploratory_mechanism_ablations(
         start_date=start_date,
         cutoff_utc=HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
         include_nzd=True,
+        registered_s32_conventions=True,
     )
     micro = extract_execution_microstructure(dukascopy_dir, bis_rates, panel)
     folds = build_annual_folds(panel.dates, first_test_year=first_test_year)
