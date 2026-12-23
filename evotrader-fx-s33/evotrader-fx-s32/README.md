@@ -23,6 +23,7 @@ Komplettes, vorregistrierbares Forschungspaket fuer **`S-0032`** auf Basis eures
 - `K_project = 208`: 206 unterschiedliche Register-Konfigurationen mit gespeicherten Ergebnissen bis einschließlich S-0031 plus die zwei vorregistrierten S-0032-Arme. Es wird kein Korrelationsrabatt abgezogen.
 - BIS-Verfügbarkeit ist als Beobachtungsdatum plus acht Kalendertage implementiert. Das ist eine konservative date-level Annahme, keine historische Veröffentlichungsvintage.
 - Der TFF-Report erhält sieben Kalendertage Verzögerung. Der Entwicklungsdatensatz endet strikt vor 2025-07-01.
+- Seit dem 2026-12-23 kennt der Code die verspäteten CFTC-Termine und eine Handelbarkeitsmaske ohne Blick auf den Folgetag. Die registrierten Studien S-0032 und S-0033A/B sowie der Dry-Run rechnen weiter mit den alten Konventionen, damit ihre Ergebnisse reproduzierbar bleiben. Einzelheiten stehen unter „Korrekturen vor dem Post-Mortem“.
 - Die S-0032-Karte wurde vor dem Lauf im privaten FWBG-Register angelegt. Beide Arme werden beim Walk-forward registriert.
 - Der Holdout ab 2025-07-01 bleibt gesperrt. Er wird erst nach abgeschlossener Datenerfassung bis zum vorab festgelegten Ende 2026 und nur nach Bestehen aller Entwicklungs-Gates betrachtet.
 
@@ -40,7 +41,8 @@ uv run pytest
 
 # Schritt 1: BIS-Tageszinsen & CFTC-TFF bis 2025-06-30 abrufen und auditieren
 uv run python scripts/fetch_s32_macro.py \
-  --macro-dir "$FWBG_WORKSPACE/data/evotrader/fx_s32_macro"
+  --macro-dir "$FWBG_WORKSPACE/data/evotrader/fx_s32_macro" \
+  --registered-s32-lag
 
 # Schritt 2: vorregistrierten Walk-Forward S-0032 (2014-2025H1) starten
 FWBG_WORKSPACE="$FWBG_WORKSPACE" uv run python scripts/run_s32_study.py \
@@ -104,4 +106,22 @@ uv run python -m evotrader_fx_s32.s33d_preholdout_dry_run \
   --output-dir results/s33d_dry_run_2025h1
 ```
 
-Der spätere einmalige Post-Mortem-Lauf verwendet dasselbe Kommando mit `--final-postmortem-2027`. Er bleibt vor `2027-01-01 00:00 UTC` gesperrt, wertet anschließend Positionen vom `2025-07-01` bis `2026-12-30` aus und liquidiert am `2026-12-31` um `10:00 NY`. Dafür muss `--dukascopy-dir` auf ein vollständiges Preisarchiv mit der historischen Datenreihe und Stundenkerzen bis zur Liquidation am `2026-12-31` zeigen; das oben verwendete `dukascopy_fx20y_preholdout`-Archiv reicht dafür nicht. Er schreibt `holdout_input_manifest.json`, `postmortem_summary.json`, `postmortem_cost_cases.csv` und `postmortem_report.md`; die repo-weite Einmal-Sperre wird erst nach dauerhaftem Schreiben aller vier Artefakte gesetzt. Für den finalen Lauf ist außerdem ein separates, eingefrorenes Makro-Verzeichnis zu verwenden, damit die vorregistrierten S-0032-Caches erhalten bleiben.
+Der spätere einmalige Post-Mortem-Lauf verwendet dasselbe Kommando mit `--final-postmortem-2027`. Er bleibt vor `2027-01-01 00:00 UTC` gesperrt, wertet anschließend Positionen vom `2025-07-01` bis `2026-12-30` aus und liquidiert am `2026-12-31` um `10:00 NY`. Dafür muss `--dukascopy-dir` auf ein vollständiges Preisarchiv mit der historischen Datenreihe und Stundenkerzen bis zur Liquidation am `2026-12-31` zeigen; das oben verwendete `dukascopy_fx20y_preholdout`-Archiv reicht dafür nicht. Er schreibt `holdout_input_manifest.json`, `postmortem_summary.json`, `postmortem_cost_cases.csv` und `postmortem_report.md`; die repo-weite Einmal-Sperre wird erst nach dauerhaftem Schreiben aller vier Artefakte gesetzt.
+
+Für den finalen Lauf ist ein eigenes, anfangs leeres Makro-Verzeichnis nötig, damit die vorregistrierten S-0032-Caches erhalten bleiben. Es wird ab `2027-01-01 00:00 UTC` so befüllt; vorher und in einem Verzeichnis mit anderem Cutoff bricht der Befehl ab:
+
+```bash
+uv run python scripts/fetch_s32_macro.py \
+  --macro-dir "$FWBG_WORKSPACE/data/evotrader/fx_s33d_postmortem_macro" \
+  --final-postmortem-2027
+```
+
+### Korrekturen vor dem Post-Mortem (2026-12-23)
+
+Diese drei Regeln weichen von S-0032 ab. Sie wurden festgelegt, bevor Holdout-Ergebnisse berechnet wurden, und gelten nur für den Post-Mortem-Lauf und neue Studien. Genome, Zeitraum und Kostenszenarien bleiben unverändert.
+
+1. **Verspätete CFTC-Reports** (`cftc_release_calendar.py`): In den Shutdowns 2013, 2018/19 und 2025 und nach dem ION-Ausfall 2023 erschienen Reports bis zu sieben Wochen nach dem Stichtag. Ein Report zählt jetzt frühestens am Tag nach seiner Veröffentlichung. Für 2013 und 2018/19 sind es angekündigte Termine; wo nur eine Woche genannt war, gilt deren letzter Arbeitstag. Ist der letzte Report älter als 28 Tage nach seiner Verfügbarkeit, handelt die Strategie nicht. Das trifft im Post-Mortem-Fenster auf Ende Oktober bis 19. November 2025 zu.
+2. **Zwei Reports je Woche:** Seit Mitte Dezember 2026 veröffentlicht die CFTC Montags- und Mittwochsstände. Die 4- und 52-Wochen-Fenster zählen Zeilen, deshalb wird nur der erste Report jeder Woche verwendet.
+3. **Fehlende Ausführungskerzen:** Fehlt einem Paar am Folgetag die 10:00-NY-Kerze, bleibt es am Entscheidungstag handelbar. Die Position wird zum nächsten vorhandenen Kurs mit dessen Spread aufgelöst; die Finanzierung der Wartezeit wird nicht berechnet.
+
+Wer S-0032 mit den korrigierten CFTC-Terminen neu rechnen will, lädt die Makrodaten ohne `--registered-s32-lag` in ein neues Verzeichnis. Das ist ein neuer Lauf und zählt in `K_project`.

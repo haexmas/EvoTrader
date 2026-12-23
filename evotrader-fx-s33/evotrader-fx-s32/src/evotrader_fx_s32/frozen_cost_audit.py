@@ -79,7 +79,9 @@ def run_frozen_t251_cost_and_fragility_audit(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     bis_rates = load_or_fetch_bis_policy_rates(macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE)
-    cftc_tff = load_or_fetch_cftc_tff(macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE)
+    cftc_tff = load_or_fetch_cftc_tff(
+        macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE, use_release_calendar=False
+    )
     panel = build_daily_10ny_panel(
         dukascopy_dir=dukascopy_dir,
         bis_rates=bis_rates,
@@ -87,6 +89,7 @@ def run_frozen_t251_cost_and_fragility_audit(
         start_date=start_date,
         cutoff_utc=HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
         include_nzd=True,
+        registered_s32_conventions=True,
     )
     if pd.Timestamp(panel.dates[-1]) >= pd.Timestamp("2025-07-01"):
         raise RuntimeError("Holdout-Verletzung entdeckt!")
@@ -199,6 +202,7 @@ def run_frozen_t251_cost_and_fragility_audit(
             carry_simple_ret=panel.carry_simple_ret,
             half_spread_rel=panel.half_spread_rel,
             delta_days=panel.delta_days,
+            registered_s32_conventions=panel.registered_s32_conventions,
         )
         loco_w = [
             committee_weight_path(masked_panel, npz_data[f"fold_{fold.name}"], fold.test_start, fold.test_end)

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from evotrader_fx_s32.cftc_release_calendar import report_available_date
 from evotrader_fx_s32.macro_common import HOLDOUT_CUTOFF_EXCLUSIVE, _http_get_bytes
 
 
@@ -74,6 +75,14 @@ def _cftc_cache_covers_cutoff(
     )
 
 
+def _cache_respects_release_calendar(frames: dict[str, pd.DataFrame]) -> bool:
+    return all(
+        available >= report_available_date(report, delay_days=0)
+        for df in frames.values()
+        for report, available in zip(df["report_date"], df["available_date"])
+    )
+
+
 def _match_tff_currency(code_raw: str, market_name_raw: str) -> str | None:
     code_clean = code_raw.strip().lstrip("0")
     name_up = market_name_raw.strip().upper()
@@ -109,6 +118,7 @@ def parse_cftc_tff_text_stream(
     stream: io.TextIOBase,
     cutoff_exclusive: pd.Timestamp = HOLDOUT_CUTOFF_EXCLUSIVE,
     tff_delay_days: int = 7,
+    use_release_calendar: bool = True,
 ) -> dict[str, list[tuple[pd.Timestamp, pd.Timestamp, float, float, float, float]]]:
     """
     Streamt eine CFTC-TFF-Textdatei (`FinFut*.txt`) Zeile fuer Zeile und verwirft JEDE Zeile
@@ -162,7 +172,7 @@ def parse_cftc_tff_text_stream(
         rep_dt = _parse_tff_report_date(date_lookup)
         if rep_dt is None:
             continue
-        avail_dt = rep_dt + pd.Timedelta(days=int(tff_delay_days))
+        avail_dt = report_available_date(rep_dt, tff_delay_days, use_release_calendar)
 
         # Harte Cutoff-Schranke VOR dem Parsen der numerischen Felder
         if rep_dt >= cutoff_exclusive or avail_dt >= cutoff_exclusive:
@@ -192,6 +202,9 @@ def build_tff_feature_frames(
     - `lev_net_oi`  = `lev_money_net / open_interest`
     - `tff_inst_flow_4w_z`: 4-Wochen-Aenderung von `inst_net_oi`, normiert mit rollierender 52w-Std
     - `tff_lev_crowd_z`: rollierender 52-Wochen-Z-Score von `lev_net_oi`
+
+    Alle Fenster zaehlen Zeilen und setzen einen Report je Woche voraus. Seit Mitte Dezember 2026
+    veroeffentlicht die CFTC zwei (Montags- und Mittwochsstand); davon zaehlt nur der erste.
     """
     out: dict[str, pd.DataFrame] = {}
     for ccy, rows in raw_records.items():
@@ -202,6 +215,7 @@ def build_tff_feature_frames(
             columns=["report_date", "available_date", "open_interest", "dealer_net", "asset_mgr_net", "lev_money_net"],
         )
         df = df.sort_values("report_date").drop_duplicates(subset=["report_date"], keep="last")
+        df = df.loc[~df["report_date"].dt.to_period("W-SUN").duplicated(keep="first")]
         df = df.loc[
             (df["report_date"] < cutoff_exclusive)
             & (df["available_date"] < cutoff_exclusive)
@@ -228,10 +242,14 @@ def load_or_fetch_cftc_tff(
     tff_delay_days: int = 7,
     force_download: bool = False,
     allow_fetch: bool = True,
+    use_release_calendar: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """
     Laedt gecachte `<CCY>_cftc_tff.csv` aus `macro_dir / "cftc_tff"`, parst lokal vorhandene
     `fut_fin_txt_*.zip`-Archive in `macro_dir / "raw_tff_zips"`, oder laedt fehlende Archive von `cftc.gov`.
+
+    `use_release_calendar=False` gilt nur fuer die registrierten Studien S-0032 und S-0033A/B sowie den
+    Dry-Run: Es uebernimmt einen vorhandenen Cache unveraendert und rechnet sonst mit fester Verzoegerung.
     """
     tff_dir = macro_dir / "cftc_tff"
     raw_zip_dir = macro_dir / "raw_tff_zips"
@@ -248,6 +266,11 @@ def load_or_fetch_cftc_tff(
                 & (df["available_date"] < cutoff_exclusive)
             ].sort_values("report_date").reset_index(drop=True)
             out[ccy] = df
+        if use_release_calendar and not _cache_respects_release_calendar(out):
+            raise RuntimeError(
+                "CFTC-TFF-Cache wurde ohne verspaetete CFTC-Veroeffentlichungen erzeugt. "
+                "Verwende ein neues Makro-Verzeichnis, damit der registrierte Cache erhalten bleibt."
+            )
         if _cftc_cache_covers_cutoff(out, cutoff_exclusive):
             return out
 
@@ -264,7 +287,10 @@ def load_or_fetch_cftc_tff(
                 for m in txt_names:
                     with io.TextIOWrapper(zf.open(m, "r"), encoding="latin-1", errors="replace") as st:
                         part = parse_cftc_tff_text_stream(
-                            st, cutoff_exclusive=cutoff_exclusive, tff_delay_days=tff_delay_days
+                            st,
+                            cutoff_exclusive=cutoff_exclusive,
+                            tff_delay_days=tff_delay_days,
+                            use_release_calendar=use_release_calendar,
                         )
                         for ccy, rlist in part.items():
                             merged_records[ccy].extend(rlist)

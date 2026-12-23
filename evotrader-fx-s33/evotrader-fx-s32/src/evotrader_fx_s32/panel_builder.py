@@ -48,10 +48,16 @@ class Daily10NYPanel:
     carry_simple_ret: np.ndarray    # (T, C) `carry_diff_pct / 100 * delta_days / 365`
     half_spread_rel: np.ndarray     # (T, C) `0.5 * S_10ny / open_10ny` (einseitige Spread-Kosten)
     delta_days: np.ndarray          # (T,) Kalendertage bis zum naechsten Handelstag `t -> t+1`
+    registered_s32_conventions: bool = False  # True: alte Maske, siehe `build_daily_10ny_panel`
 
 
 def _psi(x: np.ndarray | pd.Series) -> np.ndarray:
     return np.tanh(np.asarray(x, dtype=np.float64) / 2.5)
+
+
+def fill_missing_bars(mat: np.ndarray) -> np.ndarray:
+    """Ersetzt fehlende Werte je Spalte durch den naechsten vorhandenen, am Datenende durch den letzten."""
+    return pd.DataFrame(mat).bfill().ffill().to_numpy(dtype=np.float64)
 
 
 def _read_cutoff_bounded_h1_csv(
@@ -213,10 +219,16 @@ def build_daily_10ny_panel(
     include_nzd: bool = True,
     min_active_currencies: int = 6,
     shock_after_utc: pd.Timestamp | None = None,
+    registered_s32_conventions: bool = False,
 ) -> Daily10NYPanel:
     """
     Erzeugt das vollstaendige, Dollar-neutrale `10:00 America/New_York`-Tagespanel fuer S-0032.
     Alle Renditen und Features sind einheitlich in Richtung `Nicht-USD / USD` orientiert.
+
+    Fehlt einem Paar an Tag `t+1` die Ausfuehrungskerze, laesst sich das an Tag `t` nicht wissen: Das Paar
+    bleibt handelbar, und die Position wird zum naechsten vorhandenen Open und Spread aufgeloest.
+    `registered_s32_conventions=True` stellt die alte Regel der registrierten Studien wieder her. Sie sperrte
+    das Paar schon an Tag `t` und schloss Positionen in gesperrten Paaren ohne Spread.
     """
     active_specs = [sp for sp in EXEC_PAIRS if (include_nzd or sp[1] != "NZD")]
     pair_names = tuple(sp[0] for sp in active_specs)
@@ -364,17 +376,23 @@ def build_daily_10ny_panel(
     delta_days = ((grid[1:] - grid[:-1]).total_seconds() / 86400.0).to_numpy(dtype=np.float64)
     delta_days = np.maximum(1.0, np.round(delta_days))
 
+    half_sp_mat = 0.5 * exec_sp_mat / np.maximum(exec_open_mat, 1e-12)
+    tradable = np.isfinite(exec_open_mat[:-1]) & np.isfinite(half_sp_mat[:-1])
+    if registered_s32_conventions:
+        tradable &= np.isfinite(exec_open_mat[1:])
+    else:
+        exec_open_mat = fill_missing_bars(exec_open_mat)
+        half_sp_mat = fill_missing_bars(half_sp_mat)
+
     log_spot = orientations[None, :] * np.log(
         np.maximum(exec_open_mat[1:], 1e-12) / np.maximum(exec_open_mat[:-1], 1e-12)
     )
     spot_simple = np.expm1(log_spot)
     carry_simple = (carry_diff_mat[:-1] / 100.0) * (delta_days[:, None] / 365.0)
-    half_sp_rel = 0.5 * exec_sp_mat[:-1] / np.maximum(exec_open_mat[:-1], 1e-12)
+    half_sp_rel = half_sp_mat[:-1]
 
     valid_step = (
-        np.isfinite(exec_open_mat[:-1])
-        & np.isfinite(exec_open_mat[1:])
-        & np.isfinite(half_sp_rel)
+        tradable
         & np.isfinite(spot_simple)
         & np.isfinite(carry_simple)
         & np.isfinite(feat_full[:-1]).all(axis=-1)
@@ -384,7 +402,8 @@ def build_daily_10ny_panel(
     feat_clean = np.where(valid_step[:, :, None], feat_full[:-1], 0.0)
     spot_clean = np.where(valid_step, spot_simple, 0.0)
     carry_clean = np.where(valid_step, carry_simple, 0.0)
-    sp_clean = np.where(valid_step, half_sp_rel, 0.0)
+    charge_spread = valid_step if registered_s32_conventions else np.isfinite(half_sp_rel)
+    sp_clean = np.where(charge_spread, half_sp_rel, 0.0)
 
     return Daily10NYPanel(
         dates=grid[:-1].values.astype("datetime64[D]"),
@@ -398,4 +417,5 @@ def build_daily_10ny_panel(
         carry_simple_ret=np.ascontiguousarray(carry_clean, dtype=np.float64),
         half_spread_rel=np.ascontiguousarray(sp_clean, dtype=np.float64),
         delta_days=np.ascontiguousarray(delta_days, dtype=np.float64),
+        registered_s32_conventions=registered_s32_conventions,
     )

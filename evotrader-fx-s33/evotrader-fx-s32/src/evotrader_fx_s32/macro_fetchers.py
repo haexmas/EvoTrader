@@ -19,7 +19,11 @@ from evotrader_fx_s32.cftc_tff_positioning import (
     load_or_fetch_cftc_tff,
     parse_cftc_tff_text_stream,
 )
-from evotrader_fx_s32.macro_common import HOLDOUT_CUTOFF_EXCLUSIVE
+from evotrader_fx_s32.macro_common import (
+    FINAL_POSTMORTEM_END,
+    HOLDOUT_CUTOFF_EXCLUSIVE,
+    assert_final_postmortem_date,
+)
 
 __all__ = [
     "AREA_TO_CCY",
@@ -38,35 +42,75 @@ __all__ = [
 ]
 
 
+def _require_fresh_postmortem_dir(macro_dir: Path) -> None:
+    """Never let the post-mortem download overwrite the registered pre-holdout caches."""
+    audit_path = macro_dir / "macro_cutoff_audit.json"
+    if audit_path.is_file():
+        audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        if audit.get("cutoff_exclusive") == FINAL_POSTMORTEM_END.strftime("%Y-%m-%d"):
+            return
+    if audit_path.is_file() or any(macro_dir.glob("*/*.csv")):
+        raise RuntimeError(
+            f"{macro_dir} enthaelt bereits Makro-Caches mit anderem Cutoff. "
+            "Der Post-Mortem-Lauf braucht ein eigenes, leeres Makro-Verzeichnis."
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Laedt und prueft BIS-Tagesleitzinsen (WS_CBPOL) & CFTC-TFF-Daten mit hartem 2025-06-30-Cutoff."
+        description="Laedt und prueft BIS-Tagesleitzinsen (WS_CBPOL) & CFTC-TFF-Daten mit hartem Cutoff."
     )
     parser.add_argument("--macro-dir", type=Path, required=True)
     parser.add_argument("--tff-delay-days", type=int, default=7)
     parser.add_argument("--rate-calendar-lag-days", type=int, default=8)
     parser.add_argument("--force-download", action="store_true")
     parser.add_argument("--bis-url", type=str, default=None)
+    parser.add_argument(
+        "--registered-s32-lag",
+        action="store_true",
+        help="Feste TFF-Verzoegerung ohne verspaetete CFTC-Termine; nur zur Reproduktion von S-0032/S-0033A/B.",
+    )
+    parser.add_argument(
+        "--final-postmortem-2027",
+        action="store_true",
+        help="Makrodaten bis Ende 2026 fuer den Post-Mortem-Lauf laden; vor 2027-01-01 UTC gesperrt.",
+    )
     args = parser.parse_args(argv)
+
+    cutoff = HOLDOUT_CUTOFF_EXCLUSIVE
+    if args.final_postmortem_2027:
+        if args.registered_s32_lag:
+            parser.error("--registered-s32-lag ist fuer den Post-Mortem-Lauf nicht erlaubt.")
+        assert_final_postmortem_date()
+        _require_fresh_postmortem_dir(args.macro_dir)
+        cutoff = FINAL_POSTMORTEM_END
+        # Marks the directory first, so an interrupted download can be resumed.
+        args.macro_dir.mkdir(parents=True, exist_ok=True)
+        (args.macro_dir / "macro_cutoff_audit.json").write_text(
+            json.dumps({"cutoff_exclusive": cutoff.strftime("%Y-%m-%d"), "complete": False}), encoding="utf-8"
+        )
 
     rates = load_or_fetch_bis_policy_rates(
         args.macro_dir,
-        cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE,
+        cutoff_exclusive=cutoff,
         calendar_lag_days=args.rate_calendar_lag_days,
         force_download=args.force_download,
         custom_url=args.bis_url,
     )
     tff = load_or_fetch_cftc_tff(
         args.macro_dir,
-        cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE,
+        cutoff_exclusive=cutoff,
         tff_delay_days=args.tff_delay_days,
         force_download=args.force_download,
+        use_release_calendar=not args.registered_s32_lag,
     )
 
     audit = {
-        "cutoff_exclusive": HOLDOUT_CUTOFF_EXCLUSIVE.strftime("%Y-%m-%d"),
+        "complete": True,
+        "cutoff_exclusive": cutoff.strftime("%Y-%m-%d"),
         "rate_calendar_lag_days": args.rate_calendar_lag_days,
         "tff_delay_days": args.tff_delay_days,
+        "tff_release_calendar": not args.registered_s32_lag,
         "bis_rates": {
             ccy: {
                 "rows": int(len(df)),

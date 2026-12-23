@@ -21,6 +21,7 @@ from evotrader_fx_s32.frozen_scenario_evaluation import (
     evaluate_frozen_weights_under_scenario,
     summarize_fold_evaluations,
 )
+from evotrader_fx_s32.macro_common import FINAL_POSTMORTEM_END, assert_final_postmortem_date
 from evotrader_fx_s32.macro_fetchers import (
     BIS_AREA_MAP,
     HOLDOUT_CUTOFF_EXCLUSIVE,
@@ -46,8 +47,6 @@ EXPECTED_2025H1_NET_BPS_WEEK = -3.2784917574648547
 EXPECTED_2025H1_DAYS = 127
 K_PROJECT = 220
 FINAL_POSTMORTEM_START = pd.Timestamp("2025-07-01")
-FINAL_POSTMORTEM_END = pd.Timestamp("2027-01-01")
-EARLIEST_FINAL_POSTMORTEM_UTC = datetime(2027, 1, 1, tzinfo=timezone.utc)
 
 
 def _sha256_file(path: Path) -> str:
@@ -70,14 +69,6 @@ def _require_complete_local_macro_cache(macro_dir: Path) -> None:
     if missing:
         names = ", ".join(path.relative_to(macro_dir).as_posix() for path in missing)
         raise FileNotFoundError(f"Dry-Run benoetigt vollstaendige lokale Makro-Caches: {names}")
-
-
-def _assert_final_postmortem_date(now_utc: datetime | None = None) -> None:
-    current = now_utc or datetime.now(timezone.utc)
-    if current.tzinfo is None:
-        raise ValueError("Post-Mortem-Uhr muss UTC-aware sein.")
-    if current.astimezone(timezone.utc) < EARLIEST_FINAL_POSTMORTEM_UTC:
-        raise RuntimeError("T-000251-Post-Mortem bleibt bis 2027-01-01 00:00 UTC gesperrt.")
 
 
 @contextmanager
@@ -199,7 +190,7 @@ def run_t251_final_postmortem_2027(
     output_dir: Path,
 ) -> dict[str, object]:
     """Run the single, non-promotable T-000251 post-mortem after the calendar gate."""
-    _assert_final_postmortem_date()
+    assert_final_postmortem_date()
     genome_sha256 = _sha256_file(frozen_genomes_npz)
     if genome_sha256 != EXPECTED_T251_GENOMES_SHA256:
         raise RuntimeError(f"T-000251-Genom-Hash stimmt nicht: {genome_sha256}")
@@ -307,6 +298,8 @@ def run_t251_final_postmortem_2027(
             "approved_for_paper_or_live": False,
             "e4_included": False,
             "parameters_retrained": 0,
+            "tff_release_calendar": True,
+            "registered_s32_conventions": False,
             "k_project": K_PROJECT,
             "cost_cases": rows,
         }
@@ -364,7 +357,7 @@ def run_t251_2025h1_preholdout_dry_run(
         macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE
     )
     cftc_tff = load_or_fetch_cftc_tff(
-        macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE
+        macro_dir, cutoff_exclusive=HOLDOUT_CUTOFF_EXCLUSIVE, use_release_calendar=False
     )
     panel = build_daily_10ny_panel(
         dukascopy_dir=dukascopy_dir,
@@ -373,6 +366,7 @@ def run_t251_2025h1_preholdout_dry_run(
         start_date="2007-01-01",
         cutoff_utc=HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
         include_nzd=True,
+        registered_s32_conventions=True,
     )
     if len(panel.dates) == 0 or pd.Timestamp(panel.dates[-1]) >= HOLDOUT_CUTOFF_EXCLUSIVE:
         raise RuntimeError("Panel enthaelt keine Daten oder verletzt den Cutoff 2025-07-01.")

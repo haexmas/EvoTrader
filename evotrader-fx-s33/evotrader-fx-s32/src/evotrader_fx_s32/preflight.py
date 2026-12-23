@@ -50,6 +50,7 @@ def run_s32_preflight(
         cutoff_utc=HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
         include_nzd=include_nzd,
         shock_after_utc=shock_ts_utc,
+        registered_s32_conventions=baseline_panel.registered_s32_conventions,
     )
 
     # Alle Entscheidungszeilen bis einschliesslich `mid` (10:00 NY vor dem Schock auf `exec_open[mid]`)
@@ -76,9 +77,13 @@ def run_s32_preflight(
             )
         )
     )
-    if changed_feats != 0 or changed_stress != 0:
+    changed_valid = int(
+        np.count_nonzero(baseline_panel.valid_mask[: mid + 1] != shocked_panel.valid_mask[: mid + 1])
+    )
+    if changed_feats != 0 or changed_stress != 0 or changed_valid != 0:
         raise RuntimeError(
-            f"Kausalitaets-Schocktest fehlgeschlagen: changed_feats={changed_feats}, changed_stress={changed_stress}"
+            f"Kausalitaets-Schocktest fehlgeschlagen: changed_feats={changed_feats}, "
+            f"changed_stress={changed_stress}, changed_valid={changed_valid}"
         )
 
     # 3. Dollar-Neutralitaets-, Exposure- & Kostenfrei-Check
@@ -119,6 +124,7 @@ def run_s32_preflight(
         "checked_prefix_days": int(mid + 1),
         "changed_feature_values_before_or_at_shock": changed_feats,
         "changed_stress_values_before_or_at_shock": changed_stress,
+        "changed_valid_values_before_or_at_shock": changed_valid,
         "max_abs_net_usd_exposure": max_abs_net_usd,
         "max_gross_exposure": max_gross_exp,
         "costless_max_abs_error": max_costless_err,
