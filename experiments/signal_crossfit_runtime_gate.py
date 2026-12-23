@@ -24,6 +24,7 @@ from experiments.signal_decay_abstention import (
 from experiments.signal_recovery_benchmark import DIRECTION_INDICES, _generate_recovery_path
 from experiments.signal_crossfit_runtime_gate_reporting import (
     _holm_adjust,
+    _median_iqr,
     _student_t_p_two_sided,
     render_report,
 )
@@ -364,6 +365,7 @@ def run_signal_crossfit_runtime_gate(
             float(a["mean_net"]) - float(b["mean_net"])
             for a, b in zip(left["clusters"], right["clusters"], strict=True)
         ]
+        median, iqr = _median_iqr(deltas)
         contrasts.append(
             {
                 "name": spec["name"],
@@ -372,6 +374,8 @@ def run_signal_crossfit_runtime_gate(
                 "left_minus_right": "OOF minus in-sample" if spec["kind"] == "fit" else "gate on minus off",
                 "mean_paired_delta": float(np.mean(deltas)),
                 "t_ci95": _mean_t_interval(deltas),
+                "median_paired_delta": median,
+                "iqr_paired_delta": iqr,
                 "raw_t_p": _student_t_p_two_sided(deltas),
                 "sign_test_p": _sign_test_two_sided(deltas),
                 "positive_clusters": sum(value > 0.0 for value in deltas),
