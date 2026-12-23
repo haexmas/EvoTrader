@@ -11,7 +11,7 @@ from evotrader_fx_s32.panel_builder import (
     HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
     NY_TZ,
     _read_cutoff_bounded_h1_csv,
-    fill_missing_bars,
+    next_available_bars,
 )
 
 
@@ -77,8 +77,13 @@ def extract_execution_microstructure(
         b09 = df.loc[(df["ny_hour"] == 9) & (ny_loc.dt.day_of_week < 5)].drop_duplicates("ny_day", keep="last").set_index("ny_day")
         b10 = df.loc[(df["ny_hour"] == 10) & (ny_loc.dt.day_of_week < 5)].drop_duplicates("ny_day", keep="last").set_index("ny_day")
 
-        b09_al = b09.reindex(grid_idx)
-        b10_al = b10.reindex(grid_idx)
+        if panel.registered_s32_conventions:
+            b09_al = b09.reindex(grid_idx)
+            b10_al = b10.reindex(grid_idx)
+        else:
+            # Ohne 10:00-NY-Kerze gilt wie im Panel die naechste vorhandene, sonst waere der Ausstieg kostenlos.
+            b10_al = next_available_bars(b10, grid_idx, ["O", "S"])
+            b09_al = b09.reindex(b10.dropna(subset=["O", "S"]).index).reindex(grid_idx, method="bfill")
 
         o10 = np.maximum(b10_al["O"].to_numpy(dtype=np.float64), 1e-12)
         h10 = b10_al["H"].to_numpy(dtype=np.float64)
@@ -90,14 +95,6 @@ def extract_execution_microstructure(
         w_sp = 0.5 * np.maximum(0.0, np.maximum(s09, s10)) / np.where(np.isfinite(o10), o10, 1.0)
         rng_rel = np.maximum(0.0, (h10 - l10) / np.where(np.isfinite(o10), o10, 1.0))
         s11_half = 0.5 * np.maximum(0.0, s10) / np.where(np.isfinite(c10) & (c10 > 0), c10, 1.0)
-
-        if not panel.registered_s32_conventions:
-            # Ohne 10:00-NY-Kerze gilt wie im Panel die naechste vorhandene, sonst waere der Ausstieg kostenlos.
-            has_bar = np.isfinite(b10_al["O"].to_numpy(dtype=np.float64))
-            w_sp, rng_rel, s11_half, c10 = (
-                fill_missing_bars(np.where(has_bar, values, np.nan)[:, None])[:, 0]
-                for values in (w_sp, rng_rel, s11_half, c10)
-            )
 
         worst_half_sp[:, j] = np.nan_to_num(w_sp, nan=0.0)
         range_10_11[:, j] = np.nan_to_num(rng_rel, nan=0.0)

@@ -84,6 +84,8 @@ class TestInputGuards(unittest.TestCase):
         stamps = {
             "naive": naive.strftime("%Y-%m-%dT%H:%M:%S"),
             "offset": naive.strftime("%Y-%m-%dT%H:%M:%S+02:00"),
+            "compact offset": naive.strftime("%Y%m%dT%H%M%S+0200"),
+            "compact naive": naive.strftime("%Y%m%d %H%M%S"),
             "zulu": (naive - pd.Timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,7 +2,7 @@
 Hilfsskript zum direkten Exportieren sauberer UTC-Kerzen (inkl. echtem Broker-Spread)
 aus MetaTrader 5 (Windows) in das CSV-Format von evo-trader.
 
-Voraussetzung: pip install MetaTrader5 pandas
+Voraussetzung: pip install -e . MetaTrader5   (im Repository-Verzeichnis, installiert auch evo-trader)
 Beispiel:      python scripts/export_mt5_forex_utc.py --symbol EURUSD --timeframe H1 --bars 25000 --server-timezone NY+7
 
 MT5 liefert Kerzenzeiten in der Serverzeit des Brokers. `--server-timezone` ist deshalb Pflicht:
