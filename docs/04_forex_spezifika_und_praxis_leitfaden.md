@@ -38,7 +38,7 @@ Die Simulation rechnet intern auf **ungehebeltem 1x-Nominal** (ohne Margin-Hebel
 
 `evo_trader.data.loader.load_ohlcv_file` akzeptiert sowohl klassische CSV/Parquet-Dateien als auch direkte **MetaTrader-4/5-Historienexporte** (Tab- oder Komma-getrennt):
 - Automatisch erkannte Spalten: `open`, `high`, `low`, `close`, `volume` / `<tickvol>`, optional `timestamp` oder getrennt `<date>` + `<time>`, sowie optional `<spread>` (in Punkten, skaliert mit `point_size`) oder `spread_bps`.
-- **Wichtig:** Achte beim Export historischer Forex-Daten auf eine **einheitliche Zeitzone** (idealerweise durchgehend **UTC**, z. B. aus Dukascopy oder OANDA), damit Session-Stunden und Freitags-Close exakt sitzen. MT5 liefert Kerzen in Broker-Serverzeit, auch ueber die Python-API. Gib die Zeitzone dann beim Export mit `--server-timezone` oder beim Laden mit `data.server_timezone` an, aber nicht an beiden Stellen. Ueblich ist `"NY+7"`; pruefe es am Volumensprung zum London-Open.
+- **Wichtig:** Achte beim Export historischer Forex-Daten auf eine **einheitliche Zeitzone** (idealerweise durchgehend **UTC**, z. B. aus Dukascopy oder OANDA), damit Session-Stunden und Freitags-Close exakt sitzen. MT5 liefert Kerzen in Broker-Serverzeit, auch ueber die Python-API. Gib die Zeitzone dann beim Export mit `--server-timezone` oder beim Laden mit `data.server_timezone` an, aber nicht an beiden Stellen. Zeitstempel mit eigener Zeitzonenangabe (`Z`, `+02:00`) rechnet der Loader nicht noch einmal um. Ueblich ist `"NY+7"`; pruefe es am Volumensprung zum London-Open.
 
 ## 5. Diagnose-Playbook nach dem ersten echten Walk-Forward-Lauf
 
