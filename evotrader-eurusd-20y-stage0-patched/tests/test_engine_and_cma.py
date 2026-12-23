@@ -13,6 +13,8 @@ from evotrader_fx20y.cma_models import (
 )
 from evotrader_fx20y.engine_h4atr import E0_H4_TRAIL, E1_H4_FIXED, run_engine_preflight
 from evotrader_fx20y.pipeline_20y import build_eurusd_20y_store
+from evotrader_fx20y.hypothetical_trade_labels import label_hypothetical_trade
+from evotrader_fx20y.sandbox_walkforward import paired_random_side_returns
 from evotrader_fx20y.stage0_sandbox import compute_feature_session_ic_matrix
 from tests.test_dst_and_causality import create_synthetic_28pair_dir
 
@@ -45,6 +47,33 @@ class TestH4EngineAndCMAPatch(unittest.TestCase):
                     self.assertLess(float(result["real_path_mirror_max_diff_bps"]), 1e-9)
             self.assertEqual(len(random_means), 2)
             self.assertTrue(all(np.isfinite(value) for value in random_means))
+
+    def test_random_side_benchmark_is_the_exact_mean_of_long_and_short(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            create_synthetic_28pair_dir(root, start="2012-01-02", hours=2_000)
+            store = build_eurusd_20y_store(root, end_exclusive_utc="2014-01-01T00:00:00Z")
+            end = len(store.c)
+            signals = np.array([500, 700, 900])
+
+            gross, net = paired_random_side_returns(store, E1_H4_FIXED, signals, end)
+
+            for i, signal in enumerate(signals):
+                sides = [
+                    label_hypothetical_trade(
+                        int(signal), side, store.o, store.h, store.l, store.c, store.h4_atr14,
+                        store.h4_vol_ratio, store.spread_side, store.calendar.friday_exit_mask,
+                        store.calendar.swap_mult_bar, end, sl_mult=E1_H4_FIXED.sl_h4_atr,
+                        tp_mult=E1_H4_FIXED.tp_h4_atr, use_trailing=E1_H4_FIXED.use_trailing,
+                        trail_start_mult=E1_H4_FIXED.trail_start_h4_atr,
+                        trail_dist_mult=E1_H4_FIXED.trail_dist_h4_atr,
+                        max_hold_bars=E1_H4_FIXED.max_hold_bars,
+                    )
+                    for side in (1, -1)
+                ]
+                self.assertNotEqual(sides[0][2], sides[1][2])
+                self.assertAlmostEqual(gross[i], (sides[0][2] + sides[1][2]) / 2)
+                self.assertAlmostEqual(net[i], (sides[0][3] + sides[1][3]) / 2)
 
     def test_preflight_and_cma_active_trading_without_theta_escape(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
