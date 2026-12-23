@@ -377,6 +377,7 @@ def run_signal_decay_abstention(
 
 
 def render_report(result: dict[str, Any]) -> str:
+    protocol = result["protocol"]
     lines = [
         "# Signal decay and abstention sensitivity",
         "",
@@ -384,7 +385,7 @@ def render_report(result: dict[str, Any]) -> str:
         "",
         "This is a synthetic-only study. It trains the Ridge direction core and CMA-ES thresholds at signal strength 0.5, then tests stationary (0.5), decayed (0.15), and collapsed (0.0) signals. A separate null control trains and tests at 0.0. All paths use the same trend generator; at S=0 it is exactly identical to the explicit null process.",
         "",
-        "Three paired parameterizations use entry ceilings 0.60, 0.99, and 1.05. Because `decode_thresholds` linearly rescales the full sigmoid output range when the ceiling changes, 1.05 versus 0.99 also changes interior thresholds and CMA-ES search geometry; it is not an isolated causal ablation of the flat option. Scores are bounded by tanh to [-1, 1], so only the 1.05 arm can represent a guaranteed-flat policy. There is no minimum-trade reward. The arms use 30 independent training clusters, 20 held-out synthetic paths per cluster, CMA-ES 12 generations × 16 candidates, and costs C=0, 1, 5. Random streams are separated by SeedSequence domain and reused intentionally for paired comparisons.",
+        f"Three paired parameterizations use entry ceilings 0.60, 0.99, and 1.05. Because `decode_thresholds` linearly rescales the full sigmoid output range when the ceiling changes, 1.05 versus 0.99 also changes interior thresholds and CMA-ES search geometry; it is not an isolated causal ablation of the flat option. Scores are bounded by tanh to [-1, 1], so only the 1.05 arm can represent a guaranteed-flat policy. There is no minimum-trade reward. The arms use {protocol['train_clusters']} independent training clusters, {protocol['test_paths_per_cluster']} held-out synthetic paths per cluster, CMA-ES {protocol['generations']} generations × {protocol['population']} candidates, and costs C=0, 1, 5. Random streams are separated by SeedSequence domain and reused intentionally for paired comparisons.",
         "",
         "Six primary contrasts were fixed in advance: 1.05 minus 0.99 for decay and collapse at C=1 and C=5, and stationary and null controls at C=1. They compare two decoder parameterizations, not the causal effect of adding only a flat option. Intervals are unadjusted paired cluster-mean Student t intervals (df=29); exact two-sided sign tests on cluster effects receive Holm adjustment across those six contrasts. The t intervals target the mean; sign tests target the direction/median and can disagree. Remaining cells are descriptive. Returns are cumulative log-return approximations after relative transaction costs, not compounded simple returns.",
         "",
@@ -443,10 +444,12 @@ def render_report(result: dict[str, Any]) -> str:
             "",
             (
                 "Across the six predeclared primary contrasts, none of the Holm-adjusted sign-test p-values is below 0.05. "
+                "This shows no detected consistent difference between the two decoder parameterizations; because their interior mappings differ, it "
                 if all_primary_non_significant
                 else "At least one predeclared primary contrast passes Holm-adjusted sign testing. "
+                "Because the interior mappings of the two decoder parameterizations differ, this "
             )
-            + "This shows no detected consistent difference between the two decoder parameterizations; because their interior mappings differ, it does not isolate a causal flat-option effect and does not establish equivalence. "
+            + "does not isolate a causal flat-option effect and does not establish equivalence. "
             + f'In the C=5 null control, increasing the ceiling from 0.60 to 0.99 changes mean turnover from {null_stress["current_cap_mean_turnover"]:.1f} to {null_stress["wider_active_cap_mean_turnover"]:.1f} and mean net return from {null_stress["mean_net_current_cap"]:.2%} to {null_stress["mean_net_wider_active_cap"]:.2%}. '
             + f'The 1.05 arm has mean net return {null_stress["mean_net_abstention_cap"]:.2%}; its paired increment over 0.99 is {null_stress["mean_delta_abstention_minus_wider"]:.2%} with t interval [{null_stress["abstention_minus_wider_t_ci95"][0]:.2%}, {null_stress["abstention_minus_wider_t_ci95"][1]:.2%}]. '
             + f'{null_stress["abstention_cap_flat_models"]} of 30 1.05 models remain fully flat across all their test paths, versus no guaranteed-flat models under the 0.99 cap.',
