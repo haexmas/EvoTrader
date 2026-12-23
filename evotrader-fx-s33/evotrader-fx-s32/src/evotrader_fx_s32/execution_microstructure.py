@@ -10,6 +10,7 @@ from evotrader_fx_s32.panel_builder import (
     EXEC_PAIRS,
     HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
     NY_TZ,
+    _read_cutoff_bounded_h1_csv,
 )
 
 
@@ -62,9 +63,7 @@ def extract_execution_microstructure(
         pair, orient = spec_map[ccy]
         orientations[j] = float(orient)
         csv_p = dukascopy_dir / f"{pair}_HOUR_1.csv"
-        df = pd.read_csv(csv_p, usecols=lambda c: c in ("T", "O", "H", "L", "C", "S"))
-        df["ts_utc"] = pd.to_datetime(df["T"], utc=True)
-        df = df.loc[(df["ts_utc"] + pd.Timedelta(hours=1)) <= cutoff_utc].sort_values("ts_utc").drop_duplicates("ts_utc", keep="last")
+        df = _read_cutoff_bounded_h1_csv(csv_p, cutoff_utc)
         ny_loc = df["ts_utc"].dt.tz_convert(NY_TZ).dt.tz_localize(None)
         df["ny_day"] = ny_loc.dt.floor("D")
         df["ny_hour"] = ny_loc.dt.hour

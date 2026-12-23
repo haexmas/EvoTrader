@@ -49,10 +49,29 @@ TFF_CME_CONTRACTS: dict[str, dict[str, object]] = {
     },
 }
 
-CFTC_TFF_URLS: tuple[str, ...] = (
-    "https://www.cftc.gov/files/dea/history/fin_fut_txt_2006_2016.zip",
-    *(f"https://www.cftc.gov/files/dea/history/fut_fin_txt_{yr}.zip" for yr in range(2017, 2026)),
-)
+def build_cftc_tff_urls(cutoff_exclusive: pd.Timestamp) -> tuple[str, ...]:
+    last_year = max(2025, (pd.Timestamp(cutoff_exclusive) - pd.Timedelta(days=1)).year)
+    return (
+        "https://www.cftc.gov/files/dea/history/fin_fut_txt_2006_2016.zip",
+        *(f"https://www.cftc.gov/files/dea/history/fut_fin_txt_{year}.zip" for year in range(2017, last_year + 1)),
+    )
+
+
+CFTC_TFF_URLS: tuple[str, ...] = build_cftc_tff_urls(HOLDOUT_CUTOFF_EXCLUSIVE)
+
+
+def _cftc_cache_covers_cutoff(
+    frames: dict[str, pd.DataFrame], cutoff_exclusive: pd.Timestamp
+) -> bool:
+    if pd.Timestamp(cutoff_exclusive) <= HOLDOUT_CUTOFF_EXCLUSIVE:
+        return True
+    required_last_available = pd.Timestamp(cutoff_exclusive) - pd.Timedelta(days=18)
+    return all(
+        ccy in frames
+        and not frames[ccy].empty
+        and pd.to_datetime(frames[ccy]["available_date"]).max() >= required_last_available
+        for ccy in TFF_CME_CONTRACTS
+    )
 
 
 def _match_tff_currency(code_raw: str, market_name_raw: str) -> str | None:
@@ -228,21 +247,19 @@ def load_or_fetch_cftc_tff(
                 & (df["available_date"] < cutoff_exclusive)
             ].sort_values("report_date").reset_index(drop=True)
             out[ccy] = df
-        return out
+        if _cftc_cache_covers_cutoff(out, cutoff_exclusive):
+            return out
 
     merged_records: dict[str, list[tuple[pd.Timestamp, pd.Timestamp, float, float, float, float]]] = {
         ccy: [] for ccy in TFF_CME_CONTRACTS
     }
 
+    for url in build_cftc_tff_urls(cutoff_exclusive):
+        dest = raw_zip_dir / url.rsplit("/", 1)[-1]
+        if force_download or not dest.is_file():
+            raw_b = _http_get_bytes(url, timeout=90)
+            dest.write_bytes(raw_b)
     local_zips = sorted(raw_zip_dir.glob("*.zip"))
-    if not local_zips or force_download:
-        for url in CFTC_TFF_URLS:
-            fname = url.rsplit("/", 1)[-1]
-            dest = raw_zip_dir / fname
-            if force_download or (not dest.is_file()):
-                raw_b = _http_get_bytes(url, timeout=90)
-                dest.write_bytes(raw_b)
-        local_zips = sorted(raw_zip_dir.glob("*.zip"))
 
     for zp in local_zips:
         with zipfile.ZipFile(zp, "r") as zf:
@@ -256,6 +273,10 @@ def load_or_fetch_cftc_tff(
                         merged_records[ccy].extend(rlist)
 
     frames = build_tff_feature_frames(merged_records, cutoff_exclusive=cutoff_exclusive)
+    if not _cftc_cache_covers_cutoff(frames, cutoff_exclusive):
+        raise RuntimeError(
+            "CFTC-TFF-Archiv deckt den gewaehlten Cutoff nicht bis in den erwarteten Release-Puffer ab."
+        )
     for ccy, df in frames.items():
         df.to_csv(cached[ccy], index=False)
     return frames

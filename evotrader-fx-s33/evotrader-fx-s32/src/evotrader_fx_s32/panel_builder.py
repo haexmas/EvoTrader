@@ -54,6 +54,66 @@ def _psi(x: np.ndarray | pd.Series) -> np.ndarray:
     return np.tanh(np.asarray(x, dtype=np.float64) / 2.5)
 
 
+def _read_cutoff_bounded_h1_csv(
+    csv_path: Path,
+    cutoff_utc: pd.Timestamp,
+    chunksize: int = 200_000,
+) -> pd.DataFrame:
+    """Discard post-cutoff H1 rows while their price fields are still strings."""
+    cutoff = pd.Timestamp(cutoff_utc)
+    cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    max_open = cutoff - pd.Timedelta(hours=1)
+    max_day = max_open.strftime("%Y-%m-%d")
+    columns = ("T", "O", "H", "L", "C", "S")
+    accepted: list[pd.DataFrame] = []
+
+    for chunk in pd.read_csv(
+        csv_path,
+        usecols=lambda name: name in columns,
+        dtype=str,
+        chunksize=chunksize,
+    ):
+        if "T" not in chunk:
+            raise ValueError(f"H1-Datei enthaelt keine T-Zeitspalte: {csv_path}")
+        day = chunk["T"].str.slice(0, 10)
+        before_day = day < max_day
+        boundary_day = day == max_day
+        keep = before_day.copy()
+        if boundary_day.any():
+            boundary_ts = pd.to_datetime(chunk.loc[boundary_day, "T"], utc=True, errors="raise")
+            keep.loc[boundary_day] = boundary_ts <= max_open
+
+        if not keep.any():
+            continue
+
+        bounded = chunk.loc[keep].copy()
+        bounded["ts_utc"] = pd.to_datetime(bounded["T"], utc=True, errors="raise")
+        bounded = bounded.loc[bounded["ts_utc"] + pd.Timedelta(hours=1) <= cutoff].copy()
+        for column in ("O", "H", "L", "C", "S"):
+            if column in bounded:
+                bounded[column] = pd.to_numeric(bounded[column], errors="raise")
+        accepted.append(bounded)
+
+    if not accepted:
+        return pd.DataFrame(
+            {
+                "T": pd.Series(dtype="object"),
+                "O": pd.Series(dtype="float64"),
+                "H": pd.Series(dtype="float64"),
+                "L": pd.Series(dtype="float64"),
+                "C": pd.Series(dtype="float64"),
+                "ts_utc": pd.Series(dtype="datetime64[ns, UTC]"),
+            }
+        )
+
+    return (
+        pd.concat(accepted, ignore_index=True)
+        .sort_values("ts_utc")
+        .drop_duplicates("ts_utc", keep="last")
+        .reset_index(drop=True)
+    )
+
+
 def _extract_10ny_daily_series(
     csv_path: Path,
     cutoff_utc: pd.Timestamp = HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
@@ -67,11 +127,7 @@ def _extract_10ny_daily_series(
     - Die Ausfuehrung erfolgt zu `exec_open = O` und `exec_spread = S` der Kerze `10:00..11:00 NY` an Tag `d`.
     Dadurch fliesst KEINE Information ab `10:00:00 NY` in die Features von Tag `d` ein!
     """
-    df = pd.read_csv(csv_path, usecols=lambda c: c in ("T", "O", "H", "L", "C", "S"))
-    ts = pd.to_datetime(df["T"], utc=True)
-    df["ts_utc"] = ts
-    # Harte Holdout-Sperre: Kerze endet um ts_utc + 1h <= cutoff_utc
-    df = df.loc[(df["ts_utc"] + pd.Timedelta(hours=1)) <= cutoff_utc].sort_values("ts_utc").drop_duplicates("ts_utc", keep="last").copy()
+    df = _read_cutoff_bounded_h1_csv(csv_path, cutoff_utc)
 
     if shock_after_utc is not None:
         m_sh = df["ts_utc"] >= shock_after_utc

@@ -3,14 +3,22 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
 from evotrader_fx_s32.ablation_suite import run_exploratory_mechanism_ablations
+from evotrader_fx_s32.bis_policy_rates import build_bis_candidate_urls
+from evotrader_fx_s32.cftc_tff_positioning import build_cftc_tff_urls
 from evotrader_fx_s32.frozen_cost_audit import (
     _spot_value_date,
     run_frozen_t251_cost_and_fragility_audit,
+)
+from evotrader_fx_s32.panel_builder import _read_cutoff_bounded_h1_csv
+from evotrader_fx_s32.s33d_preholdout_dry_run import (
+    _assert_final_postmortem_date,
+    _one_time_postmortem_lock,
 )
 from evotrader_fx_s32.universe_readiness import audit_expansion_universe_readiness
 from evotrader_fx_s32.walk_forward import run_s32_study
@@ -18,6 +26,54 @@ from test_s32_macro_and_walkforward import _build_synthetic_s32_environment
 
 
 class TestS33CostAuditAndAblationSuite(unittest.TestCase):
+    def test_future_macro_url_builders_cover_cutoff_year(self) -> None:
+        cutoff = pd.Timestamp("2027-01-01")
+        bis_urls = build_bis_candidate_urls(cutoff)
+        tff_urls = build_cftc_tff_urls(cutoff)
+
+        self.assertTrue(any("endPeriod=2026-12-31" in url for url in bis_urls))
+        self.assertTrue(any("fut_fin_txt_2026.zip" in url for url in tff_urls))
+
+    def test_final_postmortem_calendar_gate_and_one_time_lock(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, "bis 2027-01-01"):
+            _assert_final_postmortem_date(datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            lock_path = Path(tmp) / "postmortem.lock"
+            with _one_time_postmortem_lock(lock_path, "pinned-sha"):
+                pass
+            with self.assertRaisesRegex(RuntimeError, "bereits abgeschlossen"):
+                with _one_time_postmortem_lock(lock_path, "pinned-sha"):
+                    self.fail("Eine abgeschlossene Einmal-Sperre darf nicht erneut oeffnen.")
+
+    def test_failed_final_postmortem_does_not_consume_one_time_lock(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            lock_path = Path(tmp) / "postmortem.lock"
+            with self.assertRaisesRegex(ValueError, "fixture failure"):
+                with _one_time_postmortem_lock(lock_path, "pinned-sha"):
+                    raise ValueError("fixture failure")
+            with _one_time_postmortem_lock(lock_path, "pinned-sha"):
+                pass
+
+    def test_cutoff_reader_skips_post_cutoff_prices_before_numeric_conversion(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "EURUSD_HOUR_1.csv"
+            path.write_text(
+                "T,O,H,L,C,S\n"
+                "2025-06-30T22:00:00Z,1.0,1.1,0.9,1.0,0.0001\n"
+                "2025-06-30T23:00:00Z,1.0,1.1,0.9,1.0,0.0001\n"
+                "2025-07-01T00:00:00Z,not-a-price,invalid,invalid,invalid,invalid\n",
+                encoding="utf-8",
+            )
+
+            frame = _read_cutoff_bounded_h1_csv(
+                path, pd.Timestamp("2025-07-01T00:00:00Z"), chunksize=1
+            )
+
+            self.assertEqual(len(frame), 2)
+            self.assertEqual(frame["ts_utc"].max(), pd.Timestamp("2025-06-30T23:00:00Z"))
+            self.assertTrue(np.isfinite(frame[["O", "H", "L", "C", "S"]].to_numpy()).all())
+
     def test_t_plus_2_wednesday_and_t_plus_1_thursday_rollover_nights(self) -> None:
         # Normale Woche Mo..Fr + naechster Mo: 2024-06-03 (Mo) .. 2024-06-10 (Mo)
         days = np.array(

@@ -92,3 +92,16 @@ uv run python scripts/run_s33b_exploratory_ablations.py \
 
 ### Optionaler Vorab-Check für Priorität 5 (ohne Renditeberechnung): `audit_s33c_universe_readiness.py`
 Prüft reine Daten-, `10:00-NY`-Spread- und TFF-Verfügbarkeit für Erweiterungskandidaten (`NOK, SEK, MXN, BRL, ZAR, PLN, CZK, SGD`) vor `2025-07-01`.
+
+### S-0033D Vorab-Dry-Run (kein Holdout-Zugriff)
+Prüft das eingefrorene `fold_2025H1`-Komitee von `T-000251` unter `C0_S32_RECONCILE` gegen den gespeicherten Wert `-3.2784917575 bps/Woche`. Der Lauf akzeptiert ausschließlich die fest codierte Vor-Holdout-Grenze `2025-07-01`, nutzt nur vollständige lokale Makro-Caches und trainiert keine Parameter neu.
+
+```bash
+uv run python -m evotrader_fx_s32.s33d_preholdout_dry_run \
+  --dukascopy-dir "$FWBG_WORKSPACE/data/evotrader/dukascopy_fx20y_preholdout" \
+  --macro-dir "$FWBG_WORKSPACE/data/evotrader/fx_s32_macro" \
+  --frozen-genomes-npz results/s32_development_2014_2025h1/cma_committee_genomes.npz \
+  --output-dir results/s33d_dry_run_2025h1
+```
+
+Der spätere einmalige Post-Mortem-Lauf verwendet dasselbe Kommando mit `--final-postmortem-2027`. Er bleibt vor `2027-01-01 00:00 UTC` gesperrt, wertet anschließend Positionen vom `2025-07-01` bis `2026-12-30` aus und liquidiert am `2026-12-31` um `10:00 NY`. Er schreibt `holdout_input_manifest.json`, `postmortem_summary.json`, `postmortem_cost_cases.csv` und `postmortem_report.md`; die repo-weite Einmal-Sperre wird erst nach erfolgreichem Schreiben gesetzt. Für den finalen Lauf ist ein separates, eingefrorenes Makro-Verzeichnis zu verwenden, damit die vorregistrierten S-0032-Caches erhalten bleiben.
