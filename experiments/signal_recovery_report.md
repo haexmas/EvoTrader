@@ -19,15 +19,20 @@ PYTHONPATH=src python -m experiments.signal_recovery_benchmark \
 
 ## Results
 
-| Scenario | Mean score/return correlation | Mean sign accuracy | Evolved mean net return | Fixed-threshold mean net return | Evolved positive tests |
+| Scenario | Mean score/return correlation | Mean sign accuracy | Evolved cumulative log-return approximation (%) | Fixed-threshold cumulative log-return approximation (%) | Evolved positive tests |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Trend | +0.290 | 61.2% | +30.17% | +29.64% | 10/10 |
-| Mean reversion | +0.414 | 68.0% | +34.11% | +31.98% | 10/10 |
-| Volatility-gated | +0.132 overall; +0.172 active / +0.003 inactive | 53.6% | +13.58% | +13.26% | 10/10 |
-| Null | +0.017 | 50.4% | −1.62% | −1.86% | 2/10 |
+| Trend | +0.298 | 62.3% | +30.72% | +30.32% | 10/10 |
+| Mean reversion | +0.410 | 67.9% | +34.62% | +32.09% | 10/10 |
+| Volatility-gated | +0.129 overall; +0.172 active / −0.006 inactive | 53.2% | +12.93% | +12.00% | 10/10 |
+| Null | +0.009 | 49.7% | −4.95% | −4.87% | 0/10 |
 
-For the volatility-gated scenario, the mean evolved entry threshold was `0.210`
-in the active regime and `0.599` in the quiet regime, in the intended order.
+Return values are cumulative log-return approximations: the objective sums
+signed log returns and subtracts relative costs; they are not compounded simple
+percentage returns. The benchmark output records this unit as
+`return_unit`.
+
+For the volatility-gated scenario, the mean evolved entry threshold was `0.171`
+in the active regime and `0.419` in the quiet regime, in the intended order.
 
 ## Reading the result
 

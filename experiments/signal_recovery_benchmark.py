@@ -111,7 +111,7 @@ def _correlation(left: np.ndarray, right: np.ndarray) -> float:
 def _direction_quality(
     score: np.ndarray, returns: np.ndarray, active_mask: np.ndarray
 ) -> dict[str, float]:
-    valid = np.arange(128, len(score) - 1)
+    valid = np.arange(128, len(score) - 2)
     target = returns[valid]
     predicted = score[valid]
     mask = active_mask[valid + 1]
@@ -123,6 +123,22 @@ def _direction_quality(
     }
 
 
+def _path_seeds(
+    seed: int,
+    scenario_index: int,
+    train_index: int,
+    test_index: int,
+    train_seeds_per_scenario: int,
+    test_seeds_per_model: int,
+) -> tuple[int, int]:
+    """Return unique training and test seeds for one model/test pair."""
+    model_index = scenario_index * train_seeds_per_scenario + train_index
+    model_count = len(SCENARIOS) * train_seeds_per_scenario
+    train_seed = seed + model_index
+    test_seed = seed + model_count + model_index * test_seeds_per_model + test_index
+    return train_seed, test_seed
+
+
 def run_signal_recovery_benchmark(
     seed: int = 27_001,
     generations: int = 12,
@@ -132,12 +148,21 @@ def run_signal_recovery_benchmark(
     """Compare a three-gene threshold policy across known-signal and null processes."""
     if generations <= 0 or train_seeds_per_scenario <= 0 or test_seeds_per_model <= 0:
         raise ValueError("generations and seed counts must be positive")
+    if seed < 0:
+        raise ValueError("seed must be non-negative")
 
     scenario_results: list[dict[str, object]] = []
     for scenario_index, scenario in enumerate(SCENARIOS):
         records: list[dict[str, object]] = []
         for train_index in range(train_seeds_per_scenario):
-            train_seed = seed + scenario_index * 10_000 + train_index
+            train_seed, _ = _path_seeds(
+                seed,
+                scenario_index,
+                train_index,
+                0,
+                train_seeds_per_scenario,
+                test_seeds_per_model,
+            )
             train = _generate_recovery_path(scenario, train_seed)
             train_end = 1_050
             direction_weights, direction_center, signal_scale = fit_regularized_direction_core(
@@ -182,7 +207,14 @@ def run_signal_recovery_benchmark(
 
             fixed_genes = np.zeros(3, dtype=np.float64)
             for test_index in range(test_seeds_per_model):
-                test_seed = seed + 100_000 + scenario_index * 10_000 + train_index * 100 + test_index
+                _, test_seed = _path_seeds(
+                    seed,
+                    scenario_index,
+                    train_index,
+                    test_index,
+                    train_seeds_per_scenario,
+                    test_seeds_per_model,
+                )
                 test = _generate_recovery_path(scenario, test_seed)
                 test_returns = compute_open_to_open_returns(test.dataset.open)
                 test_scores = np.tanh(
@@ -243,6 +275,7 @@ def run_signal_recovery_benchmark(
         "train_seeds_per_scenario": train_seeds_per_scenario,
         "test_seeds_per_model": test_seeds_per_model,
         "cost_model": "synthetic half-spread plus 0.3 bps commission per order",
+        "return_unit": "cumulative log-return approximation (summed signed log returns minus relative costs)",
         "results": scenario_results,
         "interpretation": (
             "diagnostic only: known signal recovery and null behavior do not establish historical or live FX edge"
