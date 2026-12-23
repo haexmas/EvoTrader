@@ -1,0 +1,107 @@
+{
+  "chronological_fixed_threshold_comparison": {
+    "bars": 958,
+    "entries": 191,
+    "gross_return": 0.03901271306483155,
+    "max_drawdown": 0.024308757344596886,
+    "net_return": 0.0077031495600532185,
+    "turnover": 381
+  },
+  "chronological_training_path_later_segment": {
+    "bars": 958,
+    "entries": 138,
+    "gross_return": 0.022683681649054297,
+    "max_drawdown": 0.033939140495216506,
+    "net_return": 0.0005679695533786985,
+    "turnover": 275
+  },
+  "data_scope": "generated synthetic FX-like paths only; no historical or holdout data",
+  "direction_center_x_1h_x_16h_x_ema_slope": [
+    -0.0060365246840100835,
+    -0.018896506259695058,
+    -0.018117648396837015
+  ],
+  "direction_core": "three-feature ridge fit on training path, frozen before threshold evolution and evaluation",
+  "direction_signal_scale": 3.4905706796602466e-05,
+  "direction_weights_x_1h_x_16h_x_ema_slope": [
+    6.225794552655218e-05,
+    5.80551784320449e-05,
+    6.513690364605343e-06
+  ],
+  "evolved_thresholds": {
+    "active_entry": 0.5974042529285869,
+    "exit_score": 0.053405033090718326,
+    "quiet_entry": 0.599679181652461
+  },
+  "experiment": "synthetic_lowdim_threshold_prototype",
+  "fixed_thresholds": {
+    "active_entry": 0.34,
+    "exit_score": 0.19499999999999998,
+    "quiet_entry": 0.34
+  },
+  "generations": 20,
+  "genome_parameters": 3,
+  "independent_synthetic_seed_tests": [
+    {
+      "evolved": {
+        "bars": 1670,
+        "entries": 255,
+        "gross_return": 0.02345614892783505,
+        "max_drawdown": 0.04783688583335201,
+        "net_return": -0.01949671219457362,
+        "turnover": 509
+      },
+      "fixed": {
+        "bars": 1670,
+        "entries": 360,
+        "gross_return": 0.028342693615896808,
+        "max_drawdown": 0.06254213391997117,
+        "net_return": -0.03309388260677763,
+        "turnover": 719
+      },
+      "seed": 1802
+    },
+    {
+      "evolved": {
+        "bars": 1670,
+        "entries": 206,
+        "gross_return": 0.15646456598880687,
+        "max_drawdown": 0.039282834492531366,
+        "net_return": 0.12623241609949737,
+        "turnover": 411
+      },
+      "fixed": {
+        "bars": 1670,
+        "entries": 300,
+        "gross_return": 0.14310001035253134,
+        "max_drawdown": 0.049242738005960976,
+        "net_return": 0.09795349622002325,
+        "turnover": 599
+      },
+      "seed": 1903
+    },
+    {
+      "evolved": {
+        "bars": 1670,
+        "entries": 258,
+        "gross_return": 0.01464209445458229,
+        "max_drawdown": 0.055592865147896825,
+        "net_return": -0.027254316399815848,
+        "turnover": 516
+      },
+      "fixed": {
+        "bars": 1670,
+        "entries": 353,
+        "gross_return": 0.028851549734154054,
+        "max_drawdown": 0.06066465842627544,
+        "net_return": -0.029343083402648018,
+        "turnover": 706
+      },
+      "seed": 2004
+    }
+  ],
+  "interpretation": "engineering and overfit probe only; synthetic results do not estimate live or historical FX edge",
+  "return_unit": "cumulative log-return approximation after per-order spread and commission",
+  "seed": 1701,
+  "training_fitness": 0.02042220648315296
+}
