@@ -47,6 +47,34 @@ def build_sandbox_folds(
     return out
 
 
+def paired_random_side_returns(
+    store: EURUSD20YStore,
+    profile: H4BarrierProfile,
+    signal_ids: np.ndarray,
+    end_bar: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Expected gross and net bps of a coin-flip side at each entry: the mean of long and short.
+
+    Averaging both sides gives the exact expectation, so no draw noise blurs the comparison.
+    """
+    outcomes = np.empty((len(signal_ids), 2, 2), dtype=np.float64)
+    for i, signal_id in enumerate(signal_ids):
+        for k, side in enumerate((-1, 1)):
+            _, _, gross_bps, net_bps = label_hypothetical_trade(
+                int(signal_id), side, store.o, store.h, store.l, store.c,
+                store.h4_atr14, store.h4_vol_ratio, store.spread_side,
+                store.calendar.friday_exit_mask, store.calendar.swap_mult_bar,
+                end_bar, sl_mult=profile.sl_h4_atr, tp_mult=profile.tp_h4_atr,
+                use_trailing=profile.use_trailing,
+                trail_start_mult=profile.trail_start_h4_atr,
+                trail_dist_mult=profile.trail_dist_h4_atr,
+                max_hold_bars=profile.max_hold_bars,
+            )
+            outcomes[i, k] = gross_bps, net_bps
+    mean = outcomes.mean(axis=1)
+    return mean[:, 0], mean[:, 1]
+
+
 def run_sandbox_archetype_comparison(
     store: EURUSD20YStore,
     profile: H4BarrierProfile = E0_H4_TRAIL,
@@ -162,25 +190,9 @@ def run_sandbox_archetype_comparison(
                     all_net_bps.append(t_out[1])
                     all_gross_bps.append(t_out[2])
                     all_exit_ids.append(t_out[5])
-                    # Random-side benchmark is paired to the candidate's exact OOS entry times.
-                    rng = np.random.default_rng(20261222 + fid * 1009 + len(summary_rows) * 37)
-                    rand_gross = []
-                    rand_net = []
-                    for entry_id in t_out[4]:
-                        signal_id = int(entry_id) - 1
-                        side = int(rng.choice(np.array([-1, 1], dtype=np.int8)))
-                        _, _, gross_bps, net_bps = label_hypothetical_trade(
-                            signal_id, side, store.o, store.h, store.l, store.c,
-                            store.h4_atr14, store.h4_vol_ratio, store.spread_side,
-                            store.calendar.friday_exit_mask, store.calendar.swap_mult_bar,
-                            tx, sl_mult=profile.sl_h4_atr, tp_mult=profile.tp_h4_atr,
-                            use_trailing=profile.use_trailing,
-                            trail_start_mult=profile.trail_start_h4_atr,
-                            trail_dist_mult=profile.trail_dist_h4_atr,
-                            max_hold_bars=profile.max_hold_bars,
-                        )
-                        rand_gross.append(gross_bps)
-                        rand_net.append(net_bps)
+                    rand_gross, rand_net = paired_random_side_returns(
+                        store, profile, np.asarray(t_out[4], dtype=np.int64) - 1, tx
+                    )
                     random_gross_evs.extend(rand_gross)
                     random_net_evs.extend(rand_net)
                 if float(t_out[8]) > 0.0:
