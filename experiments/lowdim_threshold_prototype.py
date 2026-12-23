@@ -39,8 +39,9 @@ def fit_regularized_direction_core(
     open_prices: np.ndarray,
     train_end: int,
     ridge_alpha: float = 10.0,
+    direction_indices: tuple[int, ...] = (0, 2, 5),
 ) -> tuple[np.ndarray, np.ndarray, float]:
-    """Fit three regularized direction weights on next-open returns before train_end."""
+    """Fit a compact regularized direction core on next-open returns before train_end."""
     if features.ndim != 2 or features.shape[1] < 7:
         raise ValueError("feature matrix must have at least seven columns")
     if (
@@ -50,13 +51,19 @@ def fit_regularized_direction_core(
     ):
         raise ValueError("training end or ridge regularization is invalid")
     indices = np.arange(128, train_end - 2)
-    x = features[indices][:, [0, 2, 5]]
+    if (
+        not direction_indices
+        or min(direction_indices) < 0
+        or max(direction_indices) >= features.shape[1]
+    ):
+        raise ValueError("direction feature indices are invalid")
+    x = features[indices][:, direction_indices]
     y = compute_open_to_open_returns(open_prices)[indices]
     x_mean = np.mean(x, axis=0)
     y_mean = float(np.mean(y))
     centered_x = x - x_mean
     centered_y = y - y_mean
-    gram = centered_x.T @ centered_x + ridge_alpha * np.eye(3)
+    gram = centered_x.T @ centered_x + ridge_alpha * np.eye(len(direction_indices))
     weights = np.linalg.solve(gram, centered_x.T @ centered_y)
     training_signal = centered_x @ weights
     signal_scale = max(float(np.std(training_signal)), 1e-8)
@@ -68,18 +75,22 @@ def build_direction_score(
     direction_weights: np.ndarray,
     direction_center: np.ndarray,
     signal_scale: float,
+    direction_indices: tuple[int, ...] = (0, 2, 5),
 ) -> np.ndarray:
-    """Build the bounded direction score from the frozen three-weight ridge core."""
+    """Build the bounded direction score from the frozen Ridge direction core."""
     if (
         features.ndim != 2
         or features.shape[1] < 7
-        or direction_weights.shape != (3,)
-        or direction_center.shape != (3,)
+        or direction_weights.ndim != 1
+        or direction_weights.shape != direction_center.shape
+        or direction_weights.shape != (len(direction_indices),)
+        or min(direction_indices, default=-1) < 0
+        or max(direction_indices, default=features.shape[1]) >= features.shape[1]
     ):
         raise ValueError("features or direction weights have an invalid shape")
     if not math.isfinite(signal_scale) or signal_scale <= 0.0:
         raise ValueError("signal scale must be finite and positive")
-    selected = features[:, [0, 2, 5]]
+    selected = features[:, direction_indices]
     return np.tanh(((selected - direction_center) @ direction_weights) / signal_scale)
 
 
@@ -116,6 +127,7 @@ def evaluate_thresholds(
     direction_weights: np.ndarray,
     direction_center: np.ndarray,
     signal_scale: float,
+    direction_indices: tuple[int, ...] = (0, 2, 5),
 ) -> dict[str, float | int]:
     """Evaluate a synthetic segment with next-open returns and per-side costs."""
     if (
@@ -125,7 +137,9 @@ def evaluate_thresholds(
     ):
         raise ValueError("evaluation segment is outside the available bars")
     thresholds = decode_thresholds(genes)
-    score = build_direction_score(features, direction_weights, direction_center, signal_scale)
+    score = build_direction_score(
+        features, direction_weights, direction_center, signal_scale, direction_indices
+    )
     positions = threshold_positions(score, features[:, 6], thresholds)
     returns = compute_open_to_open_returns(open_prices)[start:stop]
     held = positions[start:stop]
@@ -157,6 +171,7 @@ def _fitness(
     direction_weights: np.ndarray,
     direction_center: np.ndarray,
     signal_scale: float,
+    direction_indices: tuple[int, ...] = (0, 2, 5),
 ) -> float:
     if dataset.spread_cost is None:
         raise ValueError("synthetic dataset must include spread costs")
@@ -170,6 +185,7 @@ def _fitness(
         direction_weights,
         direction_center,
         signal_scale,
+        direction_indices,
     )
     return float(metrics["net_return"] - 0.75 * metrics["max_drawdown"])
 
