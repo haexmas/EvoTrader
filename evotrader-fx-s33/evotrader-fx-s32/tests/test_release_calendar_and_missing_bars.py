@@ -189,6 +189,17 @@ class TestPostmortemMacroFetch(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "files_sha256"):
                 macro_fetchers.require_postmortem_macro_audit(root)
 
+    def test_postmortem_fetch_resumes_only_its_own_delays(self) -> None:
+        for recorded in ({}, {"rate_calendar_lag_days": 8, "tff_delay_days": 8, "tff_release_calendar": True}):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(
+                macro_fetchers, "assert_final_postmortem_date"
+            ), patch.object(macro_fetchers, "load_or_fetch_bis_policy_rates") as fetch:
+                audit_path = Path(tmp) / "macro_cutoff_audit.json"
+                audit_path.write_text(json.dumps({"cutoff_exclusive": "2027-01-01", "complete": False, **recorded}))
+                with self.assertRaisesRegex(RuntimeError, "Verzoegerungen"):
+                    macro_fetchers.main(["--macro-dir", tmp, "--final-postmortem-2027"])
+                fetch.assert_not_called()
+
     def test_postmortem_fetch_refuses_the_registered_macro_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch.object(macro_fetchers, "assert_final_postmortem_date"):
             (Path(tmp) / "bis_rates").mkdir()
@@ -241,6 +252,43 @@ class TestMissingExecutionBar(unittest.TestCase):
             for costs in (micro.worst_10_11_half_spread_rel, micro.delayed_11ny_half_spread_rel):
                 self.assertAlmostEqual(costs[t + 1, eur], costs[t + 2, eur], places=15)
                 self.assertGreater(costs[t + 1, eur], 0.0)
+
+    def test_exit_uses_a_real_bar_on_a_day_outside_the_signal_grid(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            duka_dir, macro_dir = _build_synthetic_s32_environment(Path(tmp), n_days=400)
+            rates = load_or_fetch_bis_policy_rates(macro_dir)
+            tff = load_or_fetch_cftc_tff(macro_dir)
+            full = build_daily_10ny_panel(duka_dir, rates, tff, start_date="2011-01-03")
+            full_micro = extract_execution_microstructure(duka_dir, rates, full)
+            t, eur = 300, full.currencies.index("EUR")
+            missing_bar, thin_bar = pd.to_datetime(full.exec_ts_utc[[t + 1, t + 2]], unit="s", utc=True)
+            for pair in ("EURUSD", "GBPUSD", "AUDUSD"):
+                path = duka_dir / f"{pair}_HOUR_1.csv"
+                bars = pd.read_csv(path)
+                opened = pd.to_datetime(bars["T"], utc=True)
+                if pair == "EURUSD":
+                    drop = opened == missing_bar
+                else:  # Two thin windows take day t + 2 below the six-currency threshold.
+                    drop = (opened > missing_bar) & (opened < thin_bar)
+                bars[~drop].to_csv(path, index=False)
+
+            gap = build_daily_10ny_panel(duka_dir, rates, tff, start_date="2011-01-03")
+            self.assertNotIn(full.dates[t + 2], gap.dates)
+            self.assertTrue(gap.valid_mask[t, eur])
+            expected = (1 + full.spot_simple_ret[t, eur]) * (1 + full.spot_simple_ret[t + 1, eur]) - 1
+            self.assertAlmostEqual(gap.spot_simple_ret[t, eur], expected, places=12)
+            self.assertAlmostEqual(gap.half_spread_rel[t + 1, eur], full.half_spread_rel[t + 2, eur], places=15)
+
+            micro = extract_execution_microstructure(duka_dir, rates, gap)
+            for name in ("worst_10_11_half_spread_rel", "delayed_11ny_half_spread_rel", "exec_10_11_range_rel"):
+                self.assertAlmostEqual(
+                    getattr(micro, name)[t + 1, eur], getattr(full_micro, name)[t + 2, eur], places=15
+                )
+            delayed = full_micro.delayed_11ny_spot_simple_ret
+            self.assertAlmostEqual(
+                micro.delayed_11ny_spot_simple_ret[t, eur],
+                (1 + delayed[t, eur]) * (1 + delayed[t + 1, eur]) - 1, places=12,
+            )
 
     def test_real_bars_survive_thin_windows_and_the_final_bar_is_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

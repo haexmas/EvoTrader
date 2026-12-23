@@ -29,6 +29,12 @@ from evotrader_fx_s32.macro_common import (
 
 POSTMORTEM_TFF_DELAY_DAYS = 7
 POSTMORTEM_RATE_LAG_DAYS = 8
+_POSTMORTEM_PREPARATION = {
+    "cutoff_exclusive": FINAL_POSTMORTEM_END.strftime("%Y-%m-%d"),
+    "rate_calendar_lag_days": POSTMORTEM_RATE_LAG_DAYS,
+    "tff_delay_days": POSTMORTEM_TFF_DELAY_DAYS,
+    "tff_release_calendar": True,
+}
 
 __all__ = [
     "AREA_TO_CCY",
@@ -53,11 +59,11 @@ def _require_fresh_postmortem_dir(macro_dir: Path) -> None:
     audit_path = macro_dir / "macro_cutoff_audit.json"
     if audit_path.is_file():
         audit = json.loads(audit_path.read_text(encoding="utf-8"))
-        if audit.get("cutoff_exclusive") == FINAL_POSTMORTEM_END.strftime("%Y-%m-%d"):
+        if all(audit.get(key) == value for key, value in _POSTMORTEM_PREPARATION.items()):
             return
     if audit_path.is_file() or any(macro_dir.glob("*/*.csv")):
         raise RuntimeError(
-            f"{macro_dir} enthaelt bereits Makro-Caches mit anderem Cutoff. "
+            f"{macro_dir} enthaelt bereits Makro-Caches mit anderem Cutoff oder anderen Verzoegerungen. "
             "Der Post-Mortem-Lauf braucht ein eigenes, leeres Makro-Verzeichnis."
         )
 
@@ -76,10 +82,7 @@ def require_postmortem_macro_audit(macro_dir: Path) -> None:
     audit = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.is_file() else {}
     expected = {
         "complete": True,
-        "cutoff_exclusive": FINAL_POSTMORTEM_END.strftime("%Y-%m-%d"),
-        "rate_calendar_lag_days": POSTMORTEM_RATE_LAG_DAYS,
-        "tff_delay_days": POSTMORTEM_TFF_DELAY_DAYS,
-        "tff_release_calendar": True,
+        **_POSTMORTEM_PREPARATION,
         "files_sha256": _macro_file_hashes(macro_dir),
     }
     mismatched = [key for key, value in expected.items() if audit.get(key) != value]
@@ -127,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
         # Marks the directory first, so an interrupted download can be resumed.
         args.macro_dir.mkdir(parents=True, exist_ok=True)
         (args.macro_dir / "macro_cutoff_audit.json").write_text(
-            json.dumps({"cutoff_exclusive": cutoff.strftime("%Y-%m-%d"), "complete": False}), encoding="utf-8"
+            json.dumps({**_POSTMORTEM_PREPARATION, "complete": False}), encoding="utf-8"
         )
 
     rates = load_or_fetch_bis_policy_rates(

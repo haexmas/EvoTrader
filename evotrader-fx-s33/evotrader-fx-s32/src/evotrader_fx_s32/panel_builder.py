@@ -55,9 +55,9 @@ def _psi(x: np.ndarray | pd.Series) -> np.ndarray:
     return np.tanh(np.asarray(x, dtype=np.float64) / 2.5)
 
 
-def fill_missing_bars(mat: np.ndarray) -> np.ndarray:
-    """Ersetzt fehlende Werte je Spalte durch den naechsten vorhandenen."""
-    return pd.DataFrame(mat).bfill().to_numpy(dtype=np.float64)
+def next_available_bars(bars: pd.DataFrame, grid: pd.DatetimeIndex, required: list[str]) -> pd.DataFrame:
+    """Liefert je Rastertag die erste Kerze ab diesem Tag, auch wenn deren Tag selbst nicht im Raster liegt."""
+    return bars.dropna(subset=required).reindex(grid, method="bfill")
 
 
 def _read_cutoff_bounded_h1_csv(
@@ -274,6 +274,8 @@ def build_daily_10ny_panel(
     exec_open_mat = np.full((n_full, n_ccy), np.nan, dtype=np.float64)
     exec_sp_mat = np.full((n_full, n_ccy), np.nan, dtype=np.float64)
     pre10_c_mat = np.full((n_full, n_ccy), np.nan, dtype=np.float64)
+    exit_open_mat = np.full((n_full, n_ccy), np.nan, dtype=np.float64)
+    exit_sp_mat = np.full((n_full, n_ccy), np.nan, dtype=np.float64)
     exec_ts_vec = np.zeros(n_full, dtype=np.int64)
 
     for j, (_, ccy, _) in enumerate(active_specs):
@@ -281,6 +283,9 @@ def build_daily_10ny_panel(
         exec_open_mat[:, j] = sub["exec_open"].to_numpy(dtype=np.float64)
         exec_sp_mat[:, j] = np.maximum(0.0, sub["exec_spread"].to_numpy(dtype=np.float64))
         pre10_c_mat[:, j] = sub["pre10_close"].to_numpy(dtype=np.float64)
+        exit_bars = next_available_bars(pair_dailies[ccy], grid, ["exec_open", "exec_spread"])
+        exit_open_mat[:, j] = exit_bars["exec_open"].to_numpy(dtype=np.float64)
+        exit_sp_mat[:, j] = np.maximum(0.0, exit_bars["exec_spread"].to_numpy(dtype=np.float64))
         ts_valid = sub["exec_ts_utc"].dropna()
         if len(ts_valid):
             # Fuelle den gemeinsamen UTC-Zeitstempel fuer diesen Handelstag
@@ -398,8 +403,8 @@ def build_daily_10ny_panel(
         if not has_final_bar.all():
             missing = ", ".join(pair for pair, ok in zip(pair_names, has_final_bar) if not ok)
             raise ValueError(f"Keine 10:00-NY-Schlusskerze am {grid[-1].date()} fuer: {missing}")
-        exec_open_mat = fill_missing_bars(exec_open_mat)
-        half_sp_mat = fill_missing_bars(half_sp_mat)
+        exec_open_mat = exit_open_mat
+        half_sp_mat = 0.5 * exit_sp_mat / np.maximum(exit_open_mat, 1e-12)
 
     log_spot = orientations[None, :] * np.log(
         np.maximum(exec_open_mat[1:], 1e-12) / np.maximum(exec_open_mat[:-1], 1e-12)

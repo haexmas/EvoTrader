@@ -10,7 +10,11 @@ import pandas as pd
 _G10_PAIR = re.compile(r"(?:EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|NOK|SEK)(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY|NOK|SEK)")
 
 
-_EXPLICIT_OFFSET = re.compile(r"(?:Z|UTC|GMT|\d{2}:\d{2}\S*\s?[+-]\d{2}(?::?\d{2})?)\s*$", re.IGNORECASE)
+# Der Offset zaehlt nur hinter einer Uhrzeit, sonst saehe das Datum "2024-01-10" wie ein Offset aus.
+_EXPLICIT_OFFSET = re.compile(
+    r"(?:Z|UTC|GMT|(?:T\d{2}|[T\s]\d{1,2}:?\d{2}(?::?\d{2}(?:[.,]\d+)?)?)\s?[+-]\d{2}(?::?\d{2})?)\s*$",
+    re.IGNORECASE,
+)
 
 
 def _has_explicit_offset(raw: pd.Series, source: str) -> bool:
