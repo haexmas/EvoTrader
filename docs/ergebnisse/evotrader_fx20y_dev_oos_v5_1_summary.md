@@ -29,7 +29,7 @@ Beide Kandidaten verfehlen die Mindestwerte (`Netto-EV ≥ +1,5 bps`, `Excess-EV
 
 ## Dateien
 
-- [Ergebnis-ZIP](<evotrader_fx20y_dev_oos_v5_1_results.zip>) – Entscheidungsdatei, Tabellen, Trades, Wochen, Gewichte und Merge-Audit.
+- [Ergebnis-ZIP](<../../evotrader_fx20y_dev_oos_v5_1_results.zip>) – Entscheidungsdatei, Tabellen, Trades, Wochen, Gewichte und Merge-Audit.
 - [Bericht](<$FWBG_WORKSPACE/test_results/eurusd_dev_oos_2014_2025h1_v5_1/dev_oos_report.md>)
-- [Originales v5.1-Paket](<evotrader_eurusd_dev_oos_v5_1.zip>)
+- [Originales v5.1-Paket](<../../evotrader_eurusd_dev_oos_v5_1.zip>)
 - Daten liegen unter `fwbg/data/evotrader/dukascopy_fx20y_2014_2025h1` und `fwbg/data/evotrader/dukascopy_fx20y_preholdout`.
