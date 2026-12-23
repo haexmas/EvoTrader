@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import tempfile
 import unittest
@@ -109,6 +110,38 @@ class TestS33CostAuditAndAblationSuite(unittest.TestCase):
                     Path(tmp), cutoff_exclusive=cutoff
                 )
             self.assertEqual(set(result), set(TFF_CME_CONTRACTS))
+
+    def test_cftc_downloads_missing_archives_before_parsing(self) -> None:
+        frames = {
+            ccy: pd.DataFrame(
+                {"report_date": [pd.Timestamp("2025-06-17")], "available_date": [pd.Timestamp("2025-06-24")]}
+            )
+            for ccy in TFF_CME_CONTRACTS
+        }
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("report.txt", "fixture")
+        names = ("fut_fin_txt_2024.zip", "fut_fin_txt_2025.zip")
+        for present in ((), names[:1]):
+            with self.subTest(present=present), tempfile.TemporaryDirectory() as tmp:
+                raw_dir = Path(tmp) / "raw_tff_zips"
+                raw_dir.mkdir()
+                for name in present:
+                    (raw_dir / name).write_bytes(buffer.getvalue())
+
+                def build(*_args: object, **_kwargs: object) -> dict[str, pd.DataFrame]:
+                    self.assertEqual({path.name for path in raw_dir.iterdir()}, set(names))
+                    return frames
+
+                with patch.object(
+                    cftc_tff_positioning, "build_cftc_tff_urls", return_value=tuple(f"https://example/{n}" for n in names)
+                ), patch.object(cftc_tff_positioning, "parse_cftc_tff_text_stream", return_value={}), patch.object(
+                    cftc_tff_positioning, "build_tff_feature_frames", side_effect=build
+                ), patch.object(
+                    cftc_tff_positioning, "_http_get_bytes", return_value=buffer.getvalue()
+                ) as download:
+                    cftc_tff_positioning.load_or_fetch_cftc_tff(Path(tmp))
+                self.assertEqual(download.call_count, len(names) - len(present))
 
     def test_cftc_refreshes_stale_latest_annual_archive(self) -> None:
         cutoff = pd.Timestamp("2027-01-01")

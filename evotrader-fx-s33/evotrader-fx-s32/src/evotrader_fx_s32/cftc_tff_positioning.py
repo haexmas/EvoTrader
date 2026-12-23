@@ -296,14 +296,18 @@ def load_or_fetch_cftc_tff(
                             merged_records[ccy].extend(rlist)
         return build_tff_feature_frames(merged_records, cutoff_exclusive=cutoff_exclusive)
 
-    if any(raw_zip_dir.glob("*.zip")):
+    urls = build_cftc_tff_urls(cutoff_exclusive)
+    # Ein unvollstaendiger Satz (leeres Verzeichnis, abgebrochener Download) wird erst ergaenzt.
+    # Selbst bereitgestellte Archive mit anderem Namen werden weiterhin direkt gelesen.
+    local_names = {path.name for path in raw_zip_dir.glob("*.zip")}
+    download_incomplete = local_names < {url.rsplit("/", 1)[-1] for url in urls}
+    if not force_download and not download_incomplete:
         frames = parse_local_archives()
         if _cftc_cache_covers_cutoff(frames, cutoff_exclusive):
             for ccy, df in frames.items():
                 df.to_csv(cached[ccy], index=False)
             return frames
 
-    urls = build_cftc_tff_urls(cutoff_exclusive)
     latest_year = (pd.Timestamp(cutoff_exclusive) - pd.Timedelta(days=1)).year
     refresh_latest = pd.Timestamp(cutoff_exclusive) > HOLDOUT_CUTOFF_EXCLUSIVE
     for url in urls:

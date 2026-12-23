@@ -98,6 +98,8 @@ Prüft reine Daten-, `10:00-NY`-Spread- und TFF-Verfügbarkeit für Erweiterungs
 ### S-0033D Vorab-Dry-Run (kein Holdout-Zugriff)
 Prüft das eingefrorene `fold_2025H1`-Komitee von `T-000251` unter `C0_S32_RECONCILE` gegen den gespeicherten Wert `-3.2784917575 bps/Woche`. Der Lauf akzeptiert ausschließlich die fest codierte Vor-Holdout-Grenze `2025-07-01`, nutzt nur vollständige lokale Makro-Caches und trainiert keine Parameter neu.
 
+Die H1-Dateien `<PAAR>_HOUR_1.csv` haben die Spalten `T,O,H,L,C,S`: `T` in UTC, `O/H/L/C` als Mittelkurs aus Bid und Ask, `S` als Ask minus Bid am **Kerzenschluss**. Am 2026-12-23 wurden Kurse und Makrodaten neu von Dukascopy, BIS und CFTC geladen; der Dry-Run traf den Referenzwert mit einer Abweichung unter `1e-12` bps/Woche. Mit dem Spread zur Kerzeneröffnung verfehlt er ihn (`-3.3868`).
+
 ```bash
 uv run python -m evotrader_fx_s32.s33d_preholdout_dry_run \
   --dukascopy-dir "$FWBG_WORKSPACE/data/evotrader/dukascopy_fx20y_preholdout" \
