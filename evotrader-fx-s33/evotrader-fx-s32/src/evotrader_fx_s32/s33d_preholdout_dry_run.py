@@ -28,6 +28,7 @@ from evotrader_fx_s32.macro_fetchers import (
     TFF_CME_CONTRACTS,
     load_or_fetch_bis_policy_rates,
     load_or_fetch_cftc_tff,
+    require_postmortem_macro_audit,
 )
 from evotrader_fx_s32.panel_builder import (
     Daily10NYPanel,
@@ -200,6 +201,7 @@ def run_t251_final_postmortem_2027(
     with _one_time_postmortem_lock(lock_path, genome_sha256):
         input_paths = _final_input_paths(dukascopy_dir, macro_dir, frozen_genomes_npz)
         input_hashes = {path: _sha256_file(path) for path in input_paths}
+        require_postmortem_macro_audit(macro_dir)
         genome_sha256 = input_hashes[frozen_genomes_npz]
         if genome_sha256 != EXPECTED_T251_GENOMES_SHA256:
             raise RuntimeError(f"T-000251-Genom-Hash stimmt nicht: {genome_sha256}")

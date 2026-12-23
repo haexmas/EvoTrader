@@ -4,13 +4,14 @@ import io
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
-from evotrader_fx_s32 import macro_fetchers
+from evotrader_fx_s32 import cftc_tff_positioning, macro_fetchers
 from evotrader_fx_s32.cftc_release_calendar import LATE_RELEASES, report_available_date
 from evotrader_fx_s32.cftc_tff_positioning import (
     TFF_CME_CONTRACTS,
@@ -38,6 +39,7 @@ def _raw_records(report_dates: pd.DatetimeIndex) -> dict[str, list[tuple]]:
 class TestCftcReleaseCalendar(unittest.TestCase):
     def test_late_reports_become_available_the_day_after_release(self) -> None:
         cases = {
+            "2014-12-23": "2014-12-31",
             "2018-12-18": "2018-12-25",  # normal
             "2018-12-24": "2019-02-02",
             "2023-01-31": "2023-02-25",
@@ -49,6 +51,34 @@ class TestCftcReleaseCalendar(unittest.TestCase):
         self.assertEqual(
             report_available_date(pd.Timestamp("2025-09-30"), use_release_calendar=False), pd.Timestamp("2025-10-07")
         )
+
+    def test_calendar_mode_rejects_delays_before_regular_publication(self) -> None:
+        report = pd.Timestamp("2024-01-02")
+        with self.assertRaisesRegex(ValueError, "at least 7"):
+            report_available_date(report, delay_days=0)
+        self.assertEqual(report_available_date(report, 0, use_release_calendar=False), report)
+
+    def test_first_download_starts_from_an_empty_directory(self) -> None:
+        header = (
+            "Market_and_Exchange_Names,Report_Date_as_YYYY-MM-DD,CFTC_Contract_Market_Code,Open_Interest_All,"
+            "Dealer_Positions_Long_All,Dealer_Positions_Short_All,Asset_Mgr_Positions_Long_All,"
+            "Asset_Mgr_Positions_Short_All,Lev_Money_Positions_Long_All,Lev_Money_Positions_Short_All"
+        )
+        rng = np.random.default_rng(5)
+        rows = [
+            ",".join([spec["names"][0], f"{day:%Y-%m-%d}", spec["code_stripped"], "1000", *map(str, rng.integers(1, 99, 6))])
+            for spec in TFF_CME_CONTRACTS.values()
+            for day in pd.date_range("2025-12-23", "2026-12-15", freq="W-TUE")
+        ]
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w") as archive:
+            archive.writestr("tff.txt", "\n".join([header, *rows]))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            cftc_tff_positioning, "build_cftc_tff_urls", return_value=("https://example/fut_fin_txt_2026.zip",)
+        ), patch.object(cftc_tff_positioning, "_http_get_bytes", return_value=payload.getvalue()) as download:
+            frames = load_or_fetch_cftc_tff(Path(tmp), cutoff_exclusive=pd.Timestamp("2027-01-01"))
+            download.assert_called_once()
+        self.assertEqual(frames["EUR"]["available_date"].max(), pd.Timestamp("2026-12-22"))
 
     def test_release_calendar_never_reorders_reports(self) -> None:
         reports = sorted(LATE_RELEASES)
@@ -127,6 +157,38 @@ class TestPostmortemMacroFetch(unittest.TestCase):
             audit = json.loads((Path(tmp) / "macro_cutoff_audit.json").read_text())
             self.assertTrue(audit["complete"])
 
+    def test_postmortem_fetch_rejects_other_delays(self) -> None:
+        for option in ("--tff-delay-days", "--rate-calendar-lag-days"):
+            with tempfile.TemporaryDirectory() as tmp, patch("sys.stderr"), patch.object(
+                macro_fetchers, "assert_final_postmortem_date"
+            ), self.assertRaises(SystemExit):
+                macro_fetchers.main(["--macro-dir", tmp, "--final-postmortem-2027", option, "14"])
+
+    def test_postmortem_run_accepts_only_audited_and_unchanged_inputs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "cftc_tff").mkdir()
+            cache = root / "cftc_tff" / "EUR_cftc_tff.csv"
+            cache.write_text("prepared\n")
+            with self.assertRaisesRegex(RuntimeError, "complete"):
+                macro_fetchers.require_postmortem_macro_audit(root)
+            audit = {
+                "complete": True, "cutoff_exclusive": "2027-01-01", "rate_calendar_lag_days": 8,
+                "tff_delay_days": 7, "tff_release_calendar": True,
+                "files_sha256": macro_fetchers._macro_file_hashes(root),
+            }
+            audit_path = root / "macro_cutoff_audit.json"
+            audit_path.write_text(json.dumps(audit))
+            macro_fetchers.require_postmortem_macro_audit(root)
+
+            audit_path.write_text(json.dumps({**audit, "tff_delay_days": 14}))
+            with self.assertRaisesRegex(RuntimeError, "tff_delay_days"):
+                macro_fetchers.require_postmortem_macro_audit(root)
+            audit_path.write_text(json.dumps(audit))
+            cache.write_text("changed\n")
+            with self.assertRaisesRegex(RuntimeError, "files_sha256"):
+                macro_fetchers.require_postmortem_macro_audit(root)
+
     def test_postmortem_fetch_refuses_the_registered_macro_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch.object(macro_fetchers, "assert_final_postmortem_date"):
             (Path(tmp) / "bis_rates").mkdir()
@@ -179,6 +241,33 @@ class TestMissingExecutionBar(unittest.TestCase):
             for costs in (micro.worst_10_11_half_spread_rel, micro.delayed_11ny_half_spread_rel):
                 self.assertAlmostEqual(costs[t + 1, eur], costs[t + 2, eur], places=15)
                 self.assertGreater(costs[t + 1, eur], 0.0)
+
+    def test_real_bars_survive_thin_windows_and_the_final_bar_is_required(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            duka_dir, macro_dir = _build_synthetic_s32_environment(Path(tmp), n_days=400)
+            rates = load_or_fetch_bis_policy_rates(macro_dir)
+            tff = load_or_fetch_cftc_tff(macro_dir)
+            full = build_daily_10ny_panel(duka_dir, rates, tff, start_date="2011-01-03")
+            t, eur = 300, full.currencies.index("EUR")
+            path = duka_dir / "EURUSD_HOUR_1.csv"
+            bars = pd.read_csv(path)
+            opened = pd.to_datetime(bars["T"], utc=True)
+            this_bar, next_bar = pd.to_datetime(full.exec_ts_utc[[t, t + 1]], unit="s", utc=True)
+
+            bars[~((opened > this_bar) & (opened < next_bar))].to_csv(path, index=False)
+            thin = build_daily_10ny_panel(duka_dir, rates, tff, start_date="2011-01-03")
+            self.assertAlmostEqual(thin.spot_simple_ret[t, eur], full.spot_simple_ret[t, eur], places=15)
+            self.assertAlmostEqual(thin.half_spread_rel[t + 1, eur], full.half_spread_rel[t + 1, eur], places=15)
+            self.assertFalse(thin.valid_mask[t + 1, eur])
+            registered = build_daily_10ny_panel(
+                duka_dir, rates, tff, start_date="2011-01-03", registered_s32_conventions=True
+            )
+            self.assertFalse(registered.valid_mask[t, eur])
+
+            last_day = pd.Timestamp(full.dates[-1]) + pd.Timedelta(days=int(full.delta_days[-1]))
+            bars[opened < last_day.tz_localize("UTC")].to_csv(path, index=False)
+            with self.assertRaisesRegex(ValueError, "Schlusskerze.*EURUSD"):
+                build_daily_10ny_panel(duka_dir, rates, tff, start_date="2011-01-03")
 
 
 if __name__ == "__main__":
