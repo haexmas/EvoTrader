@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from evotrader_fx_s32.bis_policy_rates import (
     load_or_fetch_bis_policy_rates,
     parse_bis_cbpol_csv_bytes,
 )
+from evotrader_fx_s32.cftc_release_calendar import MIN_DELAY_DAYS
 from evotrader_fx_s32.cftc_tff_positioning import (
     CFTC_TFF_URLS,
     TFF_CME_CONTRACTS,
@@ -24,6 +26,9 @@ from evotrader_fx_s32.macro_common import (
     HOLDOUT_CUTOFF_EXCLUSIVE,
     assert_final_postmortem_date,
 )
+
+POSTMORTEM_TFF_DELAY_DAYS = 7
+POSTMORTEM_RATE_LAG_DAYS = 8
 
 __all__ = [
     "AREA_TO_CCY",
@@ -39,6 +44,7 @@ __all__ = [
     "main",
     "parse_bis_cbpol_csv_bytes",
     "parse_cftc_tff_text_stream",
+    "require_postmortem_macro_audit",
 ]
 
 
@@ -53,6 +59,34 @@ def _require_fresh_postmortem_dir(macro_dir: Path) -> None:
         raise RuntimeError(
             f"{macro_dir} enthaelt bereits Makro-Caches mit anderem Cutoff. "
             "Der Post-Mortem-Lauf braucht ein eigenes, leeres Makro-Verzeichnis."
+        )
+
+
+def _macro_file_hashes(macro_dir: Path) -> dict[str, str]:
+    return {
+        path.relative_to(macro_dir).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for folder in ("bis_rates", "cftc_tff")
+        for path in sorted((macro_dir / folder).glob("*.csv"))
+    }
+
+
+def require_postmortem_macro_audit(macro_dir: Path) -> None:
+    """Accept only inputs that a completed post-mortem fetch prepared and that are unchanged since."""
+    audit_path = macro_dir / "macro_cutoff_audit.json"
+    audit = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.is_file() else {}
+    expected = {
+        "complete": True,
+        "cutoff_exclusive": FINAL_POSTMORTEM_END.strftime("%Y-%m-%d"),
+        "rate_calendar_lag_days": POSTMORTEM_RATE_LAG_DAYS,
+        "tff_delay_days": POSTMORTEM_TFF_DELAY_DAYS,
+        "tff_release_calendar": True,
+        "files_sha256": _macro_file_hashes(macro_dir),
+    }
+    mismatched = [key for key, value in expected.items() if audit.get(key) != value]
+    if mismatched:
+        raise RuntimeError(
+            "Makro-Audit passt nicht zu den Post-Mortem-Eingaben: " + ", ".join(mismatched)
+            + ". Lade die Makrodaten mit --final-postmortem-2027 in ein leeres Verzeichnis."
         )
 
 
@@ -77,10 +111,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if not args.registered_s32_lag and args.tff_delay_days < MIN_DELAY_DAYS:
+        parser.error(f"--tff-delay-days muss mindestens {MIN_DELAY_DAYS} betragen.")
     cutoff = HOLDOUT_CUTOFF_EXCLUSIVE
     if args.final_postmortem_2027:
         if args.registered_s32_lag:
             parser.error("--registered-s32-lag ist fuer den Post-Mortem-Lauf nicht erlaubt.")
+        if (args.tff_delay_days, args.rate_calendar_lag_days) != (
+            POSTMORTEM_TFF_DELAY_DAYS, POSTMORTEM_RATE_LAG_DAYS
+        ):
+            parser.error("Der Post-Mortem-Lauf erlaubt nur die festgelegten Verzoegerungen.")
         assert_final_postmortem_date()
         _require_fresh_postmortem_dir(args.macro_dir)
         cutoff = FINAL_POSTMORTEM_END
@@ -111,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         "rate_calendar_lag_days": args.rate_calendar_lag_days,
         "tff_delay_days": args.tff_delay_days,
         "tff_release_calendar": not args.registered_s32_lag,
+        "files_sha256": _macro_file_hashes(args.macro_dir),
         "bis_rates": {
             ccy: {
                 "rows": int(len(df)),

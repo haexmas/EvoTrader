@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import pandas as pd
 
+# Covers regular releases, including those moved to the Monday after a holiday week.
+MIN_DELAY_DAYS = 7
+
 # Report date -> release date.
 _LATE_RELEASES: dict[str, str] = {
     # Shutdown 2013: only the first date was announced exactly. The others were announced as "two
@@ -21,6 +24,8 @@ _LATE_RELEASES: dict[str, str] = {
     "2013-10-15": "2013-11-01",
     "2013-10-22": "2013-11-08",
     "2013-10-29": "2013-11-08",
+    # Federal holidays on 25 and 26 December 2014.
+    "2014-12-23": "2014-12-30",
     # Shutdown 2018/19: announced as 1 February, then every Tuesday and Friday in order.
     "2018-12-24": "2019-02-01",
     "2018-12-31": "2019-02-05",
@@ -66,6 +71,8 @@ def report_available_date(
     report_date: pd.Timestamp, delay_days: int = 7, use_release_calendar: bool = True
 ) -> pd.Timestamp:
     """First day on which a 10:00 New York decision may use the report."""
+    if use_release_calendar and delay_days < MIN_DELAY_DAYS:
+        raise ValueError(f"CFTC reports need a delay of at least {MIN_DELAY_DAYS} days.")
     available = report_date + pd.Timedelta(days=int(delay_days))
     release = LATE_RELEASES.get(report_date) if use_release_calendar else None
     if release is None:

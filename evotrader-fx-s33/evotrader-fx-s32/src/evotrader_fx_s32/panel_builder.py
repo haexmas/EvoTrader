@@ -56,8 +56,8 @@ def _psi(x: np.ndarray | pd.Series) -> np.ndarray:
 
 
 def fill_missing_bars(mat: np.ndarray) -> np.ndarray:
-    """Ersetzt fehlende Werte je Spalte durch den naechsten vorhandenen, am Datenende durch den letzten."""
-    return pd.DataFrame(mat).bfill().ffill().to_numpy(dtype=np.float64)
+    """Ersetzt fehlende Werte je Spalte durch den naechsten vorhandenen."""
+    return pd.DataFrame(mat).bfill().to_numpy(dtype=np.float64)
 
 
 def _read_cutoff_bounded_h1_csv(
@@ -125,6 +125,7 @@ def _extract_10ny_daily_series(
     cutoff_utc: pd.Timestamp = HOLDOUT_CUTOFF_EXCLUSIVE_UTC,
     shock_after_utc: pd.Timestamp | None = None,
     shock_mult: float = 1.15,
+    keep_bars_without_window: bool = False,
 ) -> pd.DataFrame:
     """
     Aggregiert H1-Dukascopy-Daten strikt kausal auf das `10:00 America/New_York`-Entscheidungsraster:
@@ -132,6 +133,9 @@ def _extract_10ny_daily_series(
       dessen letzte H1-Kerze (`09:00..10:00 NY`) exakt um `10:00:00 NY` schliesst (`pre10_close`, `pre10_high`, `pre10_low`).
     - Die Ausfuehrung erfolgt zu `exec_open = O` und `exec_spread = S` der Kerze `10:00..11:00 NY` an Tag `d`.
     Dadurch fliesst KEINE Information ab `10:00:00 NY` in die Features von Tag `d` ein!
+
+    `keep_bars_without_window=True` behaelt echte Ausfuehrungskerzen auch dann, wenn ihr Vor-Entscheidungsfenster
+    zu wenige Kerzen hat; die `pre10_*`-Spalten bleiben dort leer.
     """
     df = _read_cutoff_bounded_h1_csv(csv_path, cutoff_utc)
 
@@ -170,7 +174,7 @@ def _extract_10ny_daily_series(
     )
     exec_df = exec_df[~exec_df.index.duplicated(keep="last")]
 
-    joined = exec_df.join(pre_grp, how="inner").sort_index()
+    joined = exec_df.join(pre_grp, how="left" if keep_bars_without_window else "inner").sort_index()
     return joined
 
 
@@ -229,6 +233,8 @@ def build_daily_10ny_panel(
     bleibt handelbar, und die Position wird zum naechsten vorhandenen Open und Spread aufgeloest.
     `registered_s32_conventions=True` stellt die alte Regel der registrierten Studien wieder her. Sie sperrte
     das Paar schon an Tag `t` und schloss Positionen in gesperrten Paaren ohne Spread.
+
+    Am letzten Tag gibt es keine spaetere Kerze. Fehlt dort ein Paar, bricht der Aufbau mit `ValueError` ab.
     """
     active_specs = [sp for sp in EXEC_PAIRS if (include_nzd or sp[1] != "NZD")]
     pair_names = tuple(sp[0] for sp in active_specs)
@@ -242,16 +248,21 @@ def build_daily_10ny_panel(
         csv_p = dukascopy_dir / f"{pair}_HOUR_1.csv"
         if not csv_p.is_file():
             raise FileNotFoundError(f"Fehlende Dukascopy-H1-Datei: {csv_p}")
-        d = _extract_10ny_daily_series(csv_p, cutoff_utc=cutoff_utc, shock_after_utc=shock_after_utc)
+        d = _extract_10ny_daily_series(
+            csv_p,
+            cutoff_utc=cutoff_utc,
+            shock_after_utc=shock_after_utc,
+            keep_bars_without_window=not registered_s32_conventions,
+        )
         d = d.loc[d.index >= pd.Timestamp(start_date)]
         pair_dailies[ccy] = d
-        date_sets.append(set(d.index))
+        date_sets.append(set(d.index[d["pre10_bars"].notna()]))
 
     # Behalte alle Handelstage, an denen mindestens `min_active_currencies` eine echte 10:00-NY-Kerze besitzen
     all_dates = sorted(set().union(*date_sets))
     valid_dates = [
         dt for dt in all_dates
-        if sum(1 for ccy in currencies if dt in pair_dailies[ccy].index) >= min(min_active_currencies, n_ccy)
+        if sum(dt in dates for dates in date_sets) >= min(min_active_currencies, n_ccy)
     ]
     if len(valid_dates) < 120:
         raise ValueError(f"Zu wenige gemeinsame 10:00-NY-Handelstage gefunden: {len(valid_dates)}")
@@ -381,6 +392,12 @@ def build_daily_10ny_panel(
     if registered_s32_conventions:
         tradable &= np.isfinite(exec_open_mat[1:])
     else:
+        # Eine Kerze ohne vollstaendiges Vorfenster loest Positionen auf, begruendet aber kein neues Signal.
+        tradable &= np.isfinite(pre10_c_mat[:-1])
+        has_final_bar = np.isfinite(exec_open_mat[-1]) & np.isfinite(half_sp_mat[-1])
+        if not has_final_bar.all():
+            missing = ", ".join(pair for pair, ok in zip(pair_names, has_final_bar) if not ok)
+            raise ValueError(f"Keine 10:00-NY-Schlusskerze am {grid[-1].date()} fuer: {missing}")
         exec_open_mat = fill_missing_bars(exec_open_mat)
         half_sp_mat = fill_missing_bars(half_sp_mat)
 
