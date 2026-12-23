@@ -5,12 +5,14 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 
 from evotrader_fx_s32.ablation_suite import run_exploratory_mechanism_ablations
 from evotrader_fx_s32.bis_policy_rates import build_bis_candidate_urls
 from evotrader_fx_s32.cftc_tff_positioning import build_cftc_tff_urls
+from evotrader_fx_s32.macro_fetchers import BIS_AREA_MAP, TFF_CME_CONTRACTS
 from evotrader_fx_s32.frozen_cost_audit import (
     _spot_value_date,
     run_frozen_t251_cost_and_fragility_audit,
@@ -19,6 +21,7 @@ from evotrader_fx_s32.panel_builder import _read_cutoff_bounded_h1_csv
 from evotrader_fx_s32.s33d_preholdout_dry_run import (
     _assert_final_postmortem_date,
     _one_time_postmortem_lock,
+    _verify_final_archive_coverage,
 )
 from evotrader_fx_s32.universe_readiness import audit_expansion_universe_readiness
 from evotrader_fx_s32.walk_forward import run_s32_study
@@ -54,6 +57,26 @@ class TestS33CostAuditAndAblationSuite(unittest.TestCase):
                     raise ValueError("fixture failure")
             with _one_time_postmortem_lock(lock_path, "pinned-sha"):
                 pass
+
+    def test_final_archive_coverage_accepts_complete_and_blocks_stale_macro_inputs(self) -> None:
+        panel = SimpleNamespace(
+            dates=np.array(["2026-12-30"], dtype="datetime64[D]"),
+            delta_days=np.array([1.0]),
+        )
+        bis = {
+            ccy: pd.DataFrame({"available_date": [pd.Timestamp("2026-12-17")]})
+            for ccy in BIS_AREA_MAP
+        }
+        tff = {
+            ccy: pd.DataFrame({"available_date": [pd.Timestamp("2026-12-14")]})
+            for ccy in TFF_CME_CONTRACTS
+        }
+
+        _verify_final_archive_coverage(panel, bis, tff)
+
+        bis["EUR"] = pd.DataFrame({"available_date": [pd.Timestamp("2026-12-16")]})
+        with self.assertRaisesRegex(RuntimeError, "BIS-Cache EUR"):
+            _verify_final_archive_coverage(panel, bis, tff)
 
     def test_cutoff_reader_skips_post_cutoff_prices_before_numeric_conversion(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
