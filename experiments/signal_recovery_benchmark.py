@@ -30,12 +30,19 @@ class RecoveryPath:
     active_regime: np.ndarray
 
 
-def _generate_recovery_path(scenario: str, seed: int, n_bars: int = 1_600) -> RecoveryPath:
+def _generate_recovery_path(
+    scenario: str,
+    seed: int,
+    n_bars: int = 1_600,
+    signal_strength: float = 1.0,
+) -> RecoveryPath:
     """Build a path whose return process has a known direction signal or no signal."""
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown recovery scenario: {scenario}")
     if n_bars < 300:
         raise ValueError("recovery path must contain at least 300 bars")
+    if not math.isfinite(signal_strength) or signal_strength < 0.0:
+        raise ValueError("signal strength must be finite and non-negative")
 
     rng = np.random.default_rng(seed)
     timestamps = 1_704_067_200 + np.arange(n_bars, dtype=np.int64) * 3_600
@@ -64,11 +71,11 @@ def _generate_recovery_path(scenario: str, seed: int, n_bars: int = 1_600) -> Re
             distance = math.log(previous_close) - ema_log
             trend_direction = float(np.sign(recent_momentum))
             if scenario == "trend":
-                drift = 0.00028 * trend_direction
+                drift = signal_strength * 0.00028 * trend_direction
             elif scenario == "mean_reversion":
-                drift = -0.00038 * float(np.sign(distance))
+                drift = -signal_strength * 0.00038 * float(np.sign(distance))
             elif scenario == "volatility_gated" and active:
-                drift = 0.00034 * trend_direction
+                drift = signal_strength * 0.00034 * trend_direction
             else:
                 drift = 0.0
             returns[t] = drift + sigma * rng.standard_normal()

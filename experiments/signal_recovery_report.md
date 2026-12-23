@@ -21,18 +21,18 @@ PYTHONPATH=src python -m experiments.signal_recovery_benchmark \
 
 | Scenario | Mean score/return correlation | Mean sign accuracy | Evolved cumulative log-return approximation (%) | Fixed-threshold cumulative log-return approximation (%) | Evolved positive tests |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Trend | +0.298 | 62.3% | +30.73% | +30.31% | 10/10 |
+| Trend | +0.298 | 62.3% | +30.70% | +30.31% | 10/10 |
 | Mean reversion | +0.410 | 67.9% | +34.62% | +32.09% | 10/10 |
-| Volatility-gated | +0.129 overall; +0.172 active / −0.006 inactive | 53.2% | +12.97% | +12.00% | 10/10 |
-| Null | +0.009 | 49.7% | −4.96% | −4.88% | 0/10 |
+| Volatility-gated | +0.129 overall; +0.172 active / −0.006 inactive | 53.2% | +12.88% | +12.00% | 10/10 |
+| Null | +0.009 | 49.7% | −4.86% | −4.88% | 0/10 |
 
 Return values are cumulative log-return approximations: the objective sums
 signed log returns and subtracts relative costs; they are not compounded simple
 percentage returns. The benchmark output records this unit as
 `return_unit`.
 
-For the volatility-gated scenario, the mean evolved entry threshold was `0.175`
-in the active regime and `0.459` in the quiet regime, in the intended order.
+For the volatility-gated scenario, the mean evolved entry threshold was `0.201`
+in the active regime and `0.458` in the quiet regime, in the intended order.
 
 Each scored segment starts flat after feature warm-up and charges a terminal
 close cost when the final position is open.

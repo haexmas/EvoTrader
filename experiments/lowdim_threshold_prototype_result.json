@@ -29,9 +29,9 @@
     6.513690364605343e-06
   ],
   "evolved_thresholds": {
-    "active_entry": 0.599981476883485,
-    "exit_score": 0.05375882543269031,
-    "quiet_entry": 0.5985547197475428
+    "active_entry": 0.5996047156160498,
+    "exit_score": 0.05423186449078733,
+    "quiet_entry": 0.5998361888681035
   },
   "experiment": "synthetic_lowdim_threshold_prototype",
   "fixed_thresholds": {
@@ -46,9 +46,9 @@
       "evolved": {
         "bars": 1670,
         "entries": 254,
-        "gross_return": 0.02411416977877392,
-        "max_drawdown": 0.0478251786011293,
-        "net_return": -0.018853077967705675,
+        "gross_return": 0.025690515713653113,
+        "max_drawdown": 0.04782517860112931,
+        "net_return": -0.017290931269596996,
         "turnover": 508
       },
       "fixed": {
@@ -65,9 +65,9 @@
       "evolved": {
         "bars": 1670,
         "entries": 206,
-        "gross_return": 0.15642760627446228,
+        "gross_return": 0.1553223106171585,
         "max_drawdown": 0.03940132273007893,
-        "net_return": 0.12605337425925467,
+        "net_return": 0.1249522520496349,
         "turnover": 412
       },
       "fixed": {
@@ -103,5 +103,5 @@
   "interpretation": "engineering and overfit probe only; synthetic results do not estimate live or historical FX edge",
   "return_unit": "cumulative log-return approximation after per-order spread and commission",
   "seed": 1701,
-  "training_fitness": 0.02042220648315296
+  "training_fitness": 0.021154651258249606
 }
