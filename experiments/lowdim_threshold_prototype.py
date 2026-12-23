@@ -172,21 +172,27 @@ def _fitness(
     genes: np.ndarray,
     features: np.ndarray,
     dataset: OHLCVDataset,
-    stop: int,
+    train_end: int,
     direction_weights: np.ndarray,
     direction_center: np.ndarray,
     signal_scale: float,
     direction_indices: tuple[int, ...] = (0, 2, 5),
+    cost_multiplier: float = 1.0,
 ) -> float:
     if dataset.spread_cost is None:
         raise ValueError("synthetic dataset must include spread costs")
+    if not math.isfinite(cost_multiplier) or cost_multiplier < 0.0:
+        raise ValueError("cost multiplier must be finite and non-negative")
+    # A decision at t uses the return from open[t+1] to open[t+2]. Keep both
+    # opens inside the training slice [0, train_end); its last valid t is
+    # train_end - 3, so evaluate_thresholds needs stop=train_end - 2.
     metrics = evaluate_thresholds(
         genes,
         features,
         dataset.open,
-        dataset.spread_cost + 0.00003,
+        cost_multiplier * (dataset.spread_cost + 0.00003),
         128,
-        stop,
+        train_end - 2,
         direction_weights,
         direction_center,
         signal_scale,

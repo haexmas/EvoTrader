@@ -26,6 +26,11 @@ class TestSignalRecoveryBenchmark(unittest.TestCase):
                 np.testing.assert_array_equal(first.features, second.features)
                 self.assertEqual(first.active_regime.shape, (500,))
 
+    def test_zero_drift_control_matches_null_path_for_same_seed(self) -> None:
+        trend_null = _generate_recovery_path("trend", seed=81, n_bars=500, signal_strength=0.0)
+        explicit_null = _generate_recovery_path("null", seed=81, n_bars=500, signal_strength=0.0)
+        np.testing.assert_array_equal(trend_null.dataset.close, explicit_null.dataset.close)
+
     def test_volatility_gate_has_alternating_active_and_inactive_blocks(self) -> None:
         path = _generate_recovery_path("volatility_gated", seed=9, n_bars=800)
         self.assertTrue(bool(np.any(path.active_regime)))

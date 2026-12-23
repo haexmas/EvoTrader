@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -9,6 +10,7 @@ from experiments.lowdim_threshold_prototype import (
     decode_thresholds,
     evaluate_thresholds,
     fit_regularized_direction_core,
+    _fitness,
     threshold_positions,
 )
 
@@ -78,6 +80,23 @@ class TestLowDimThresholdPrototype(unittest.TestCase):
         self.assertEqual(metrics["entries"], 1)
         self.assertEqual(metrics["turnover"], 2)
         self.assertAlmostEqual(float(metrics["net_return"]), -0.004)
+
+    def test_training_fitness_does_not_read_targets_beyond_train_end(self) -> None:
+        features = np.zeros((300, 7), dtype=np.float64)
+        features[:, 0] = 1.0
+        baseline_open = np.ones(300, dtype=np.float64)
+        changed_open = baseline_open.copy()
+        changed_open[200:] = 2.0
+        dataset_a = SimpleNamespace(open=baseline_open, spread_cost=np.zeros(300))
+        dataset_b = SimpleNamespace(open=changed_open, spread_cost=np.zeros(300))
+        genes = np.full(3, -20.0)
+        weights = np.array([1.0, 0.0, 0.0])
+        center = np.zeros(3)
+
+        fitness_a = _fitness(genes, features, dataset_a, 200, weights, center, 0.1)
+        fitness_b = _fitness(genes, features, dataset_b, 200, weights, center, 0.1)
+
+        self.assertAlmostEqual(fitness_a, fitness_b)
 
 
 if __name__ == "__main__":
