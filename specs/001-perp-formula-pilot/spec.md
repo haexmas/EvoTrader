@@ -68,8 +68,8 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 
 ### Edge Cases
 
-- **Delisting während der Haltewoche:** Die Position wird zum letzten verfügbaren Kurs geschlossen; Funding zählt bis dahin. Der Kontrakt darf nicht rückwirkend entfernt werden.
-- **Datenlücke am Handelstag:** Ein bereits gehaltener Kontrakt wird zum nächsten verfügbaren Kurs geschlossen. Für neue Positionen zählt nur, was zum Signalzeitpunkt bekannt war.
+- **Delisting während der Haltewoche:** Die Position wird zum letzten verfügbaren Kurs nach FR-001 geschlossen; Funding zählt bis dahin. Der Kontrakt darf nicht rückwirkend entfernt werden.
+- **Datenlücke am Handelstag:** Ein bereits gehaltener Kontrakt wird zum nächsten verfügbaren Kurs geschlossen. Gibt es bis zur Datengrenze aus FR-002 keinen, gilt der letzte Kurs davor. Für neue Positionen zählt nur, was zum Signalzeitpunkt bekannt war.
 - **Weniger als 40 zulässige Kontrakte:** In dieser Woche wird nicht gehandelt; sie zählt mit Rendite null, abzüglich der Kosten für das Schließen.
 - **Gleiche Formelwerte:** Gleichstände werden nach dem Symbolnamen aufgelöst.
 - **Konstante oder ungültige Formel:** Sie erhält die schlechteste Bewertung und wird nie ausgewählt.
@@ -81,14 +81,14 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 
 #### Daten und Zeitgrenzen
 
-- **FR-001**: Die Studie MUST ausschließlich Tageskurse, Volumen und Funding der USDT-Perpetuals von Binance nutzen, einschließlich später eingestellter Kontrakte.
+- **FR-001**: Die Studie MUST ausschließlich Tageskurse, Volumen und Funding der USDT-Perpetuals von Binance nutzen, einschließlich später eingestellter Kontrakte. Kontrakte auf Aktien, Rohstoffe, Währungen und andere Basiswerte außerhalb von Krypto sind ausgeschlossen; maßgeblich ist die Einordnung der Börse. Ein Tag ohne Handelsvolumen MUST als Tag ohne Kurs gelten, auch wenn die Quelle dort einen Schlusskurs oder Funding führt.
 - **FR-002**: Vor dem Veto-Blick MUST jede Haltewoche spätestens am 2025-05-19 um 00:00 UTC enden. Spätere Daten dürfen vorher nicht geladen werden.
-- **FR-003**: Das Universum MUST jeden Montag neu gebildet werden: die 60 Kontrakte mit dem höchsten Median des täglichen Dollarumsatzes (Schlusskurs × Stückvolumen) über 30 Tage. Bedingung sind mindestens 90 Tage Historie und ein Median von mindestens 5 Mio. USD.
+- **FR-003**: Das Universum MUST jeden Montag neu gebildet werden: die 60 Kontrakte mit dem höchsten Median des täglichen Dollarumsatzes (Schlusskurs × Stückvolumen) über 30 Tage. Bedingung sind mindestens 90 Tage Historie, ein Median von mindestens 5 Mio. USD und Handelsvolumen am letzten Tag vor dem Signalzeitpunkt.
 - **FR-004**: Universum und Merkmale MUST ausschließlich Daten bis Sonntag 00:00 UTC nutzen. Gehandelt wird Montag 00:00 UTC, also 24 Stunden später.
 
 #### Portfolio und Kosten
 
-- **FR-005**: Jeder Arm MUST aus seinem Score dasselbe Portfolio bilden: oberstes Fünftel long, unterstes Fünftel short, innerhalb jeder Seite gleich gewichtet, 50 % des Kapitals je Seite, Haltedauer eine Woche. Ein höherer Score bedeutet long.
+- **FR-005**: Jeder Arm MUST aus seinem Score dasselbe Portfolio bilden: oberstes Fünftel long, unterstes Fünftel short, innerhalb jeder Seite gleich gewichtet, 50 % des Kapitals je Seite, Haltedauer eine Woche. Ein höherer Score bedeutet long. Ist die Zahl der Kontrakte nicht durch fünf teilbar, wird die Größe jeder Seite abgerundet.
 - **FR-006**: Die Nettorendite MUST Kursgewinne, gezahltes und erhaltenes Funding sowie 10 bp Kosten je Seite auf jede Gewichtsänderung enthalten. Der Stressfall rechnet mit 20 bp.
 
 #### Arme
@@ -127,7 +127,7 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 #### Vorprüfung
 
 - **FR-016**: Vor jeder Auswertung echter Renditen MUST die Vorprüfung 20 Datensätze mit eingepflanztem Signal nutzen. Grundlage sind nach FR-015 vertauschte Renditen. Dazu kommt ein Aufschlag proportional zum Rang des Produkts aus Merkmal 1 und Merkmal 4. Er wird einmal so skaliert, dass die Regel mit bekannter Formel im Mittel der Datensätze eine Netto-Sharpe von 3,0 erreicht.
-- **FR-017**: Die Vorprüfung MUST außerdem bestätigen: keine Wirkung zukünftiger Daten auf frühere Werte, Netto gleich Brutto bei Kosten null, Summe der Gewichte null und identische Ergebnisse bei Wiederholung.
+- **FR-017**: Die Vorprüfung MUST außerdem bestätigen: keine Wirkung zukünftiger Daten auf frühere Werte, Netto gleich Brutto (Kursgewinne plus Funding) bei Kosten null, Summe der Gewichte null nach jeder Umschichtung und identische Ergebnisse bei Wiederholung. Scheitert einer dieser Punkte, ist das ein technischer Fehler nach FR-023; echte Renditen dürfen erst nach bestandener Wiederholung ausgewertet werden.
 - **FR-018**: Scheitert die Erkennung nach User Story 1, MUST die Studie mit `STOP_NOT_TESTABLE` enden. Suchbudget, Merkmale oder Schwellen dürfen dann nicht angepasst werden.
 
 #### Entscheidung
@@ -143,7 +143,7 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 | G5 Kosten | Mittlere Nettorendite im Stressfall größer als null |
 | G6 Breite | Mittlere Nettorendite in mindestens drei der vier Zeiträume 2022, 2023, 2024 und 2025 positiv und auch ohne die besten 9 Wochen positiv |
 
-- **FR-020**: Nur wenn G1 bis G6 bestanden sind, MUST genau ein Veto-Blick folgen. Er wertet alle vollständigen Haltewochen vom 2025-05-19 bis zum 2026-11-16 aus, mit den Formeln des letzten Trainingsfensters und ohne Neutraining.
+- **FR-020**: Nur wenn G1 bis G6 bestanden sind, MUST genau ein Veto-Blick folgen. Er wertet alle 78 vollständigen Haltewochen aus, von der ersten mit Beginn am 2025-05-19 bis zur letzten mit Ende am 2026-11-16, mit den Formeln des letzten Trainingsfensters und ohne Neutraining.
 - **FR-021**: Der Veto-Blick MUST bei einer mittleren Nettorendite von null oder darunter zu `STOP_EVOLUTION` führen. Ein Bestehen ist kein unabhängiger Beleg, weil dieser Zeitraum aus früheren Studien teilweise bekannt ist.
 - **FR-022**: Nach einem `STOP`-Ergebnis MUST NOT ein weiterer Lauf mit anderen Merkmalen, Fenstern, Budgets oder Schwellen als Fortsetzung dieser Studie erfolgen.
 - **FR-023**: `INVALID` ist nur bei einem Verstoß gegen diese Spezifikation zulässig, der unabhängig von der Höhe des Ergebnisses belegt ist. Der Fehler, der verworfene Lauf und der Neulauf MUST dokumentiert werden.
@@ -153,6 +153,7 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 - **FR-024**: Vor dem ersten Lauf auf echten Renditen MUST die Studie im privaten Forschungsregister mit unveränderten Regeln eingetragen sein. Alle vier Arme und der Veto-Blick werden als Versuche gezählt, auch erfolglose.
 - **FR-025**: Der Bericht MUST alle Arme, Gates, Intervalle, Formeln, Startwerte, Ausschlüsse und Prüfsummen der Eingabedaten enthalten. Abweichungen von dieser Spezifikation MUST dort benannt sein.
 - **FR-026**: Rohdaten und Ergebnisse früherer privater Studien MUST NOT in dieses öffentliche Repository gelangen.
+- **FR-027**: Was diese Spezifikation offen lässt, MUST vor dem Start der Vorprüfung schriftlich festgelegt und versioniert sein und danach unverändert bleiben. Dazu gehören mindestens: Selektion, Kreuzung, Mutation und Startwerte der Evolution, das Auswahlkriterium der Regularisierung und die Marktbereinigung bei `RIDGE`, Bootstrap-Variante und Berechnung des p-Werts für G2, die Bezugsgröße für Gewichtsänderungen sowie die Zuordnung von Funding, das genau zum Handelszeitpunkt anfällt.
 
 ### Key Entities
 
@@ -166,7 +167,7 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 
 ### Measurable Outcomes
 
-- **SC-001**: Die Studie endet nach einem einzigen gültigen Hauptlauf mit genau einem der vier Ergebnisse.
+- **SC-001**: Die Studie endet nach höchstens einem gültigen Hauptlauf mit genau einem der vier Ergebnisse.
 - **SC-002**: Das Verfahren erkennt das eingepflanzte Signal in mindestens 16 von 20 Datensätzen, bevor echte Renditen ausgewertet werden.
 - **SC-003**: Ein Wiederholungslauf liefert dieselben Formeln, Kennzahlen und dieselbe Entscheidung.
 - **SC-004**: 100 % der ausgeführten Arme und Datenblicke sind im Forschungsregister auffindbar.
@@ -177,7 +178,7 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 - **Teststärke:** Bei 176 Wochen wird eine wahre Sharpe von 1,5 in rund 87 % der Fälle als größer null erkannt (einseitig 5 %, unabhängige Wochen). G1 verlangt aber einen gemessenen Wert von 1,5. Eine Strategie mit genau dieser wahren Stärke besteht G1 deshalb nur in etwa der Hälfte der Fälle. Diese Strenge ist gewollt.
 - **Stärke des eingepflanzten Signals:** Bei einer wahren Sharpe von 2,0 bestünde selbst die bekannte Formel G1 nur in rund 82 % der Datensätze; die Vorprüfung würde dann oft zufällig scheitern. Deshalb gilt 3,0. Die Vorprüfung belegt damit nur, dass starke nichtlineare Signale gefunden werden. Schwache Signale kann die Studie übersehen.
 - **Vorwissen:** Der Entwicklungszeitraum wurde in früheren Studien teilweise ausgewertet. Er ist kein unberührter Test. Die einfache Funding-Regel ist deshalb ein Pflichtvergleich, und nur ein Forward-Test kann ein Signal bestätigen.
-- **Daten:** Ein lokaler Bestand mit 492 Kontrakten liegt vor; 9 Kursdateien sind leer. Eine Zählung ohne Blick auf Renditen ergab ab Januar 2022 stets mindestens 123 Kontrakte, die die Bedingungen aus FR-003 erfüllen. Das Universum von 60 ist damit durchgehend gefüllt.
+- **Daten:** Ein lokaler Bestand mit 492 Kontrakten liegt vor; 9 Kursdateien sind leer. Eine Zählung ohne Blick auf Renditen ergab ab Januar 2022 stets mindestens 123 Kontrakte, die die Bedingungen aus FR-003 erfüllen. Das Universum von 60 ist damit in allen Testwochen gefüllt. Im Training sind es in sechs Wochen um den Jahreswechsel 2020/21 weniger, aber nie unter 50. Eingestellte Kontrakte laufen im Bestand teils mit eingefrorenem Kurs und Volumen null weiter; ohne die Volumenregeln aus FR-001 und FR-003 kämen sie 20-mal als Scheinposition ins Universum.
 - **Kosten:** 10 bp je Seite sind eine Annahme und keine Messung. Marktwirkung, Nachschusspflichten und das Ausfallrisiko der Börse sind nicht modelliert.
 - **Rechenzeit:** Die 99 Permutationen bestimmen den Aufwand. Er wird in der Vorprüfung gemessen; das Budget darf danach nicht gekürzt werden.
 
