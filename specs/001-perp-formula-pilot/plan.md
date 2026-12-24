@@ -68,3 +68,21 @@ tests/test_perp_pilot_*.py
 - **Darstellung der Wochen:** Je Woche höchstens 60 Plätze, nach Symbolname sortiert. Eine stabile Sortierung nach Score löst Gleichstände damit so auf, wie P-17 es verlangt.
 - **Darstellung der Formeln:** Präfixfolge aus Ganzzahlen. Sie lässt sich ohne Objekte auswerten und als Schlüssel für bereits bewertete Formeln nutzen.
 - **Parallelisierung:** Ein Prozess je Evolution. Jede Evolution hat ihren eigenen Zufallsgenerator, die Reihenfolge der Prozesse ist deshalb egal.
+
+## Teil 2: Studienlauf
+
+**Branch**: `001-pilot-preflight`
+
+Ergänzt werden der Lader für echte Daten und die drei Schritte der Studie. Alle drei Schritte entstehen vor der Vorprüfung, weil das Protokoll danach nicht mehr ergänzt werden darf.
+
+### Reuse
+
+- **Reused as it is:** `build_panel`, `run_evo`, `simple_arm_scores`, `evaluate_gates`, `decide`, `calibrate_strength`.
+- **Extended:** `portfolio.py` um `target_weights` für die Gewichtsprüfung. `synthetic_bars` um den letzten Wochentermin, damit Tests den Veto-Zeitraum abdecken. Die Prüfung auf Zukunftsdaten zieht aus dem Testlauf nach `checks.py` und ändert nun auch den Sonntagskurs, der erst nach dem Signal feststeht.
+- **New:** `local_data.py`, `checks.py`, `provenance.py`, `study.py` und `experiments/perp_pilot_study.py`. Der vorhandene `load_ohlcv_file` liest eine Datei mit OHLC-Spalten je Instrument und kennt weder Funding noch eine Datengrenze.
+
+### Entwurfsentscheidungen
+
+- **Datengrenze im Lader:** Das Lesen endet bei der ersten Zeile nach dem Zeitraum. Spätere Kurse gelangen nicht in den Prozess.
+- **Veto als eigener Schritt:** Er liest seine Daten erst, wenn die Ergebnisdatei des Hauptlaufs alle Gates als bestanden ausweist.
+- **Ergebnisse außerhalb des Repositorys:** Die Ausgabedateien werden nicht eingecheckt.

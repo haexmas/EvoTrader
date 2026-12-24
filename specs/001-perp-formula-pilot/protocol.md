@@ -10,13 +10,13 @@ Dieses Protokoll legt fest, was die Spezifikation offen lässt. Mit dem Merge ge
 
 - **P-01 Kurszeitpunkt:** Der Schlusskurs eines Tages gilt für 00:00 UTC des Folgetages. Der Handelskurs für Montag 00:00 UTC ist also der Schlusskurs vom Sonntag, der letzte Kurs für Merkmale der vom Samstag.
 - **P-02 Historie:** Für die 90 Tage aus FR-003 zählen nur Tage mit Handelsvolumen. Der Median des Dollarumsatzes in FR-003 folgt P-15; ist er nicht berechenbar, ist der Kontrakt nicht zulässig.
-- **P-03 Krypto-Kontrakte:** Ausgeschlossen sind Kontrakte, die Binance als `TRADIFI_PERPETUAL` führt. Kontrakte auf Krypto-Indizes bleiben zulässig. Die Liste wird mit Abrufdatum archiviert. Eingestellte Kontrakte, die Binance nicht mehr führt, gelten als Krypto-Kontrakte, sofern ihre Kontraktart nicht anders belegt ist.
+- **P-03 Krypto-Kontrakte:** Ausgeschlossen sind Kontrakte, die Binance als `TRADIFI_PERPETUAL` führt. Kontrakte auf Krypto-Indizes bleiben zulässig. Die Liste wird mit Abrufdatum archiviert. Eingestellte Kontrakte, die Binance nicht mehr führt, gelten als Krypto-Kontrakte, sofern ihre Kontraktart nicht anders belegt ist. Binance vergibt Kürzel eingestellter Kontrakte neu. Der Ausschluss gilt deshalb erst ab dem Listungstag, den die Börse für den `TRADIFI_PERPETUAL` nennt; frühere Tage unter demselben Kürzel gehören zum alten Krypto-Kontrakt.
 - **P-04 Zuordnung zu Zeiträumen:** Eine Haltewoche gehört zu dem Halbjahr und Kalenderjahr, in dem sie beginnt.
 - **P-05 Kein Einstiegskurs:** Fehlt am Montag der Kurs eines neu ausgewählten Kontrakts, bleibt sein Anteil eine Woche lang in Bar, ohne Kosten und ohne Ersatz. Er hat in dieser Woche keine Rendite und zählt nicht zur Zielgröße nach P-26. Die Prüfung „Summe der Gewichte null“ aus FR-017 gilt für die Zielgewichte vor solchen Ausfällen.
 
 ## Funding
 
-- **P-06 Zeitstempel:** Funding-Zeitpunkte werden auf die nächstgelegene volle Stunde gerundet, weil die Quelle Abweichungen von Millisekunden enthält.
+- **P-06 Zeitstempel:** Funding-Zeitpunkte werden auf die nächstgelegene volle Stunde gerundet, weil die Quelle Abweichungen von Millisekunden enthält. Hat ein Handelstag keinen Funding-Eintrag, gilt Funding null; der Bericht nennt diese Tage.
 - **P-07 Zahlung zum Handelszeitpunkt:** Funding um Montag 00:00 UTC gehört zur endenden Haltewoche. Eine Haltewoche umfasst alle Zahlungen nach dem Einstieg bis einschließlich zum Ausstieg.
 - **P-08 Betrag:** Jede Zahlung ist die Rate mal dem Positionsgewicht beim Einstieg. Bei positiver Rate zahlt long, short erhält. Die Kursänderung innerhalb der Woche wird dabei vernachlässigt, weil nur Tageskurse vorliegen.
 
@@ -86,3 +86,12 @@ Dieses Protokoll legt fest, was die Spezifikation offen lässt. Mit dem Merge ge
 | Bootstrap | 20261224, 4 |
 
 - **P-39 Gleiche Startwerte:** Die Evolution nutzt in Hauptlauf, Permutationen und Vorprüfung dieselben Startwerte. Jede Kennzahl beginnt den Bootstrap mit einem neuen Generator, damit alle dieselben Ziehungen verwenden.
+
+## Veto-Blick
+
+- **P-40 Daten:** Der Veto-Zeitraum setzt die Tagesdaten der Entwicklung ab dem 2025-05-19 fort. Merkmale und Historie nutzen deshalb auch frühere Tage. Kurse gelten bis zum Schlusskurs vom 2026-11-15, dem letzten Ausstieg. Vorhanden sein müssen alle Kontrakte, die am 2025-05-18 noch gehandelt wurden, und alle Krypto-Perpetuals der archivierten Börsenliste, die bis dahin 90 Tage gelistet waren. Fehlende werden nach bestandenen Gates und vor der Auswertung bei der Börse nachgeladen, aus der Schnittstelle oder dem Archiv. Liefert keine der beiden etwas, bleibt der Kontrakt ohne Kurs, es gilt P-12, und der Bericht nennt ihn.
+- **P-41 Auswertung:** Der Score ist das Mittel der Ränge der fünf Formeln aus Testfenster 7. Die 78 Wochen bilden eine eigene Auswertung nach P-11 mit 10 bp Kosten.
+
+## Ablauf
+
+- **P-42 Reihenfolge:** Vorprüfung, Hauptlauf und Veto-Blick laufen auf demselben Commit und mit denselben Eingabedaten, belegt durch Prüfsummen. Jeder Schritt schreibt eine Ergebnisdatei, die nicht überschrieben wird. Eine technische Korrektur nach FR-023 beginnt wieder mit der Vorprüfung.
