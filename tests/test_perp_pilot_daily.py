@@ -137,8 +137,10 @@ def test_later_data_never_changes_earlier_signals() -> None:
     assert not np.array_equal(panel.feature_ranks[:, week + 1 :], changed.feature_ranks[:, week + 1 :])
 
 
-def test_funding_at_midnight_belongs_to_the_ending_day() -> None:
+@pytest.mark.parametrize("unit", ["D", "ns"])
+def test_funding_at_midnight_belongs_to_the_ending_day(unit: str) -> None:
     dates = np.arange(np.datetime64("2021-01-01"), np.datetime64("2021-01-04"))
+    dates = dates.astype(f"datetime64[{unit}]")
     times = np.array(
         ["2021-01-02T00:00:00.014", "2021-01-02T08:00:00.000", "2021-01-02T23:59:59.990"],
         dtype="datetime64[ms]",
