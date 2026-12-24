@@ -15,40 +15,22 @@ second look on other veto data is refused.
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import re
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from evo_trader.perp_pilot.local_data import LoadedBars, load_development_bars, load_veto_bars
-from evo_trader.perp_pilot.provenance import claim_once, clean_commit, library_versions, write_once
+from evo_trader.perp_pilot.local_data import load_development_bars, load_veto_bars
+from evo_trader.perp_pilot.provenance import (
+    claim_once,
+    clean_commit,
+    library_versions,
+    open_predecessor,
+    register_id,
+    require_same_data,
+    write_once,
+)
 from evo_trader.perp_pilot.study import run_main, run_preflight, run_veto
-
-
-def _open_predecessor(path: Path, step: str, commit: str) -> dict[str, object]:
-    """The result of the step before, if it left the study open on the same commit."""
-    result = json.loads(path.read_text(encoding="utf-8"))
-    if result["step"] != step:
-        raise ValueError(f"{path.name} is not a result of the step {step!r}")
-    if result["outcome"] is not None:
-        raise ValueError(f"the study already ended with {result['outcome']}")
-    if result["commit"] != commit:
-        raise ValueError(f"{path.name} was made with another commit")
-    return result
-
-
-def _require_same_data(loaded: LoadedBars, before: dict[str, object]) -> None:
-    now = loaded.record["sha256"]
-    if any(now[name] != digest for name, digest in before["data"]["sha256"].items()):
-        raise ValueError("the input data changed since the step before")
-
-
-def _register_id(value: str) -> str:
-    if not re.fullmatch(r"S-\d{4}", value):
-        raise argparse.ArgumentTypeError("expected a register entry such as S-0001")
-    return value
 
 
 def _parse_arguments() -> argparse.Namespace:
@@ -62,7 +44,7 @@ def _parse_arguments() -> argparse.Namespace:
         step.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
         if name == "main":
             step.add_argument("--preflight", type=Path, required=True)
-            step.add_argument("--register-id", type=_register_id, required=True)
+            step.add_argument("--register-id", type=register_id, required=True)
         if name == "veto":
             step.add_argument("--main", type=Path, required=True)
             step.add_argument("--veto", type=Path, required=True)
@@ -73,10 +55,10 @@ def _parse_arguments() -> argparse.Namespace:
 def _run_search_step(arguments: argparse.Namespace, commit: str) -> dict[str, object]:
     before = None
     if arguments.step == "main":
-        before = _open_predecessor(arguments.preflight, "preflight", commit)
+        before = open_predecessor(arguments.preflight, "preflight", commit)
     loaded = load_development_bars(arguments.development, arguments.exchange_info)
     if before:
-        _require_same_data(loaded, before)
+        require_same_data(loaded.record, before)
     run = run_main if arguments.step == "main" else run_preflight
     with ProcessPoolExecutor(arguments.workers) as pool:
         result = run(loaded.bars, pool.map)
@@ -86,14 +68,14 @@ def _run_search_step(arguments: argparse.Namespace, commit: str) -> dict[str, ob
 
 
 def _run_veto_step(arguments: argparse.Namespace, commit: str) -> dict[str, object]:
-    before = _open_predecessor(arguments.main, "main", commit)
+    before = open_predecessor(arguments.main, "main", commit)
     records = []
 
     def load_bars():
         loaded = load_veto_bars(
             arguments.development, arguments.veto, arguments.exchange_info, arguments.unavailable
         )
-        _require_same_data(loaded, before)
+        require_same_data(loaded.record, before)
         claim = {
             "commit": commit,
             "register_id": before["register_id"],

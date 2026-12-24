@@ -9,7 +9,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from evo_trader.perp_pilot import study
+from evo_trader.perp_pilot import checks, study
 from evo_trader.perp_pilot.checks import (
     future_is_ignored,
     net_equals_gross_without_cost,
@@ -64,7 +64,7 @@ def test_preflight_accepts_the_known_formula_and_rejects_a_useless_one(bars) -> 
 
 
 def test_preflight_ends_before_the_detection_when_a_check_fails(bars, monkeypatch) -> None:
-    monkeypatch.setattr(study, "weights_are_balanced", lambda *_: False)
+    monkeypatch.setattr(checks, "weights_are_balanced", lambda *_: False)
     monkeypatch.setattr(study, "_detect", lambda *_: pytest.fail("must not run"))
     assert study.run_preflight(bars, always(KNOWN_FORMULA))["outcome"] == "INVALID"
 
