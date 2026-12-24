@@ -33,3 +33,19 @@
 ## Reihenfolge
 
 T001 bis T003 vor allem anderen. T006 vor T007, T007 und T011 vor T010, alles vor T015.
+
+## Phase 5: Studienlauf vorbereiten
+
+- [x] T017 Lader für Entwicklungs- und Veto-Daten in `src/evo_trader/perp_pilot/local_data.py`, Tests in `tests/test_perp_pilot_local_data.py`
+- [x] T018 Technische Prüfungen nach FR-017 in `src/evo_trader/perp_pilot/checks.py`
+- [x] T019 Vorprüfung, Hauptlauf und Veto-Blick in `src/evo_trader/perp_pilot/study.py`, Tests in `tests/test_perp_pilot_study.py`
+- [x] T020 Kommandozeile in `experiments/perp_pilot_study.py`
+- [x] T021 Lücken zu Kontraktarten, Funding und Veto-Daten in `protocol.md` schließen
+
+## Phase 6: Studie ausführen
+
+- [ ] T022 Studie im privaten Forschungsregister eintragen (FR-024)
+- [ ] T023 Vorprüfung ausführen
+- [ ] T024 Hauptlauf ausführen, falls die Vorprüfung besteht
+- [ ] T025 Veto-Blick ausführen, falls alle Gates bestehen
+- [ ] T026 Bericht nach FR-025 schreiben
