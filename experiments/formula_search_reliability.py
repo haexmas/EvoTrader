@@ -28,7 +28,7 @@ from evo_trader.perp_pilot.provenance import (
     require_same_data,
     write_once,
 )
-from evo_trader.perp_pilot.reliability import run_stage1, run_stage2
+from evo_trader.perp_pilot.reliability import confirmable_variant, run_stage1, run_stage2
 
 
 def _parse_arguments() -> argparse.Namespace:
@@ -71,13 +71,14 @@ def main() -> int:
     before = None
     if arguments.step == "stage2":
         before = open_predecessor(arguments.stage1, "stage1", commit)
+        variant = confirmable_variant(before)
     loaded = load_development_bars(arguments.development, arguments.exchange_info)
     if before:
         require_same_data(loaded.record, before)
     with ProcessPoolExecutor(arguments.workers) as pool:
         mapper = _with_progress(pool.map, started)
         if before:
-            result = run_stage2(loaded.bars, before["chosen_variant"], mapper)
+            result = run_stage2(loaded.bars, variant, mapper)
         else:
             result = run_stage1(loaded.bars, mapper)
     write_once(

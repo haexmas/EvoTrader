@@ -133,7 +133,7 @@ def test_the_veto_step_refuses_a_second_look_on_other_data(tmp_path, monkeypatch
     before = {
         **main_result(passed=True),
         **{"step": "main", "outcome": None, "commit": "c", "register_id": "S-0001"},
-        "data": {"sha256": {"development_files": "d"}},
+        "data": {"sha256": {"development_files": "d", "exchange_info": "e"}},
     }
     write_once(tmp_path / "main.json", before)
     arguments = Namespace(
@@ -141,7 +141,7 @@ def test_the_veto_step_refuses_a_second_look_on_other_data(tmp_path, monkeypatch
     )
 
     def look(veto_files: str) -> dict[str, object]:
-        digests = {"development_files": "d", "veto_files": veto_files}
+        digests = {"development_files": "d", "exchange_info": "e", "veto_files": veto_files}
         loaded = LoadedBars(bars, {"sha256": digests, "unavailable": []})
         monkeypatch.setattr(perp_pilot_study, "load_veto_bars", lambda *_: loaded)
         return perp_pilot_study._run_veto_step(arguments, "c")

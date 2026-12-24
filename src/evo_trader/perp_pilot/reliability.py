@@ -120,6 +120,15 @@ def choose_variant(detections: Mapping[str, int]) -> str:
     return max(VARIANTS, key=lambda name: detections[name])
 
 
+def confirmable_variant(stage1: Mapping[str, object]) -> str:
+    """The winner of stage 1, derived again from its counts instead of trusting its name."""
+    detections = {name: each["detections"] for name, each in stage1["variants"].items()}
+    chosen = choose_variant(detections)
+    if chosen != stage1["chosen_variant"] or detections[chosen] < MIN_DETECTED:
+        raise ValueError("the counts of stage 1 do not support its chosen variant")
+    return chosen
+
+
 def confirm(signal_a: int, signal_b: int, false_alarms: int) -> Verdict:
     """The decision of stage 2 (FR-013)."""
     passed = min(signal_a, signal_b) >= MIN_DETECTED and false_alarms <= MAX_FALSE_ALARMS
