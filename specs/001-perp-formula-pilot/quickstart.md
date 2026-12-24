@@ -2,6 +2,8 @@
 
 Der Testlauf nutzt nur erfundene Daten und beantwortet zwei Fragen: Rechnet der Kern richtig und wiederholbar, und wie lange dauert die Studie?
 
+**Voraussetzungen:** Python 3.10 oder neuer; alle Befehle laufen im Wurzelverzeichnis des Repositorys.
+
 ```bash
 python -m pip install -e ".[dev]"
 python -m pytest tests -k perp_pilot
