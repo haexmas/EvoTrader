@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved (2026-12-24)
 
 **Input**: User description: "Methodenstudie nur mit künstlichen Daten: Warum verfehlt die evolutionäre Formelsuche aus 001-perp-formula-pilot ein starkes eingepflanztes Signal zu oft, und lässt sie sich mit wenigen vorab festgelegten Änderungen zuverlässig machen? Eng begrenzt, feste Abbruchregel, keine echten Renditen, keine Fortsetzung der Studie 001. Nur Spezifikation, kein Code, kein Lauf."
 
