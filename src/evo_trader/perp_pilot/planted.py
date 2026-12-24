@@ -23,33 +23,45 @@ def known_scores(panel: WeeklyPanel) -> np.ndarray:
     return rank_weeks(evaluate(KNOWN_FORMULA, panel.feature_ranks), panel.n_contracts)
 
 
-def plant_signal(panel: WeeklyPanel, strength: float) -> WeeklyPanel:
-    """Add ``strength`` times the known rank to every week's price return."""
-    lifted = np.maximum(panel.price_return + strength * known_scores(panel), -1.0)
+def _lift(panel: WeeklyPanel, known: np.ndarray, strength: float) -> WeeklyPanel:
+    lifted = np.maximum(panel.price_return + strength * known, -1.0)
     return replace(panel, price_return=np.where(panel.used, lifted, panel.price_return))
 
 
+def plant_signal(panel: WeeklyPanel, strength: float) -> WeeklyPanel:
+    """Add ``strength`` times the known rank to every week's price return."""
+    return _lift(panel, known_scores(panel), strength)
+
+
 def _mean_sharpe(
-    panels: Sequence[WeeklyPanel], windows: Sequence[Window], strength: float
+    panels: Sequence[WeeklyPanel],
+    known: Sequence[np.ndarray],
+    windows: Sequence[Window],
+    strength: float,
 ) -> float:
-    ratios = []
-    for panel in panels:
-        scores = known_scores(panel)[windows[0].test_start : windows[-1].test_stop]
-        planted = plant_signal(panel, strength)
-        ratios.append(sharpe(evaluation_returns(planted, windows, scores, BASE_COST)))
+    test_weeks = slice(windows[0].test_start, windows[-1].test_stop)
+    ratios = [
+        sharpe(
+            evaluation_returns(
+                _lift(panel, scores, strength), windows, scores[test_weeks], BASE_COST
+            )
+        )
+        for panel, scores in zip(panels, known)
+    ]
     return float(np.mean(ratios))
 
 
 def calibrate_strength(panels: Sequence[WeeklyPanel], windows: Sequence[Window]) -> float:
     """The common strength at which the known formula averages the target Sharpe ratio."""
+    known = [known_scores(panel) for panel in panels]
     low, high = 0.0, 0.001
-    while _mean_sharpe(panels, windows, high) < TARGET_SHARPE:
+    while _mean_sharpe(panels, known, windows, high) < TARGET_SHARPE:
         low, high = high, 2.0 * high
         if high > 1.0:
             raise RuntimeError("the planted signal does not reach the target Sharpe ratio")
     for _ in range(60):
         middle = (low + high) / 2.0
-        reached = _mean_sharpe(panels, windows, middle)
+        reached = _mean_sharpe(panels, known, windows, middle)
         if abs(reached - TARGET_SHARPE) <= TOLERANCE:
             return middle
         low, high = (middle, high) if reached < TARGET_SHARPE else (low, middle)

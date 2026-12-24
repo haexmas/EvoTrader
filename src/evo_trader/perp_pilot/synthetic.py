@@ -10,10 +10,12 @@ from evo_trader.perp_pilot.panel import LAST_TEST_WEEK
 _FIRST_DAY = np.datetime64("2020-08-01")
 
 
-def synthetic_bars(seed: int, n_contracts: int = 130) -> DailyBars:
+def synthetic_bars(
+    seed: int, n_contracts: int = 130, last_week: np.datetime64 = LAST_TEST_WEEK
+) -> DailyBars:
     """Random walks with staggered listings, frozen halts after delisting and one-day gaps."""
     rng = np.random.default_rng(seed)
-    dates = np.arange(_FIRST_DAY, LAST_TEST_WEEK + np.timedelta64(7, "D"))
+    dates = np.arange(_FIRST_DAY, last_week + np.timedelta64(7, "D"))
     n_days = len(dates)
     shape = (n_days, n_contracts)
     symbols = (BTC_SYMBOL, *(f"SYN{index:03d}USDT" for index in range(1, n_contracts)))

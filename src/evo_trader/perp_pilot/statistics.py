@@ -9,6 +9,8 @@ import numpy as np
 from evo_trader._numba import njit
 
 ROOT_SEED = 20261224
+PERMUTATION_STREAM = 2
+PLANTED_STREAM = 3
 BOOTSTRAP_STREAM = 4
 BLOCK_WEEKS = 4
 RESAMPLES = 10_000

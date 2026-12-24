@@ -12,18 +12,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import platform
 import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 from pathlib import Path
 
-import numba
 import numpy as np
 
 from evo_trader.perp_pilot.arms import run_evo, simple_arm_scores, evaluation_returns
-from evo_trader.perp_pilot.daily import DailyBars, build_panel
+from evo_trader.perp_pilot.checks import future_is_ignored
+from evo_trader.perp_pilot.daily import build_panel
 from evo_trader.perp_pilot.decision import (
     PERMUTATIONS,
     PLANTED_DATASETS,
@@ -34,30 +32,11 @@ from evo_trader.perp_pilot.evolution import Found, training_fitness
 from evo_trader.perp_pilot.panel import WeeklyPanel, Window, permute_returns, evaluation_windows
 from evo_trader.perp_pilot.planted import calibrate_strength
 from evo_trader.perp_pilot.portfolio import BASE_COST, STRESS_COST
-from evo_trader.perp_pilot.statistics import seeded_rng
+from evo_trader.perp_pilot.provenance import library_versions
+from evo_trader.perp_pilot.statistics import PERMUTATION_STREAM, PLANTED_STREAM, seeded_rng
 from evo_trader.perp_pilot.synthetic import synthetic_bars
 
-# Streams of P-38; the real study uses the same ones on real outcomes.
-PERMUTATION_STREAM = 2
-PLANTED_STREAM = 3
 _CUT_WEEK = 120
-
-
-def _future_is_ignored(bars: DailyBars, panel: WeeklyPanel) -> bool:
-    """Change all bars from one Monday on and compare every signal up to that Monday."""
-    cut = int((panel.weeks[_CUT_WEEK] - bars.dates[0]) / np.timedelta64(1, "D"))
-    rng = np.random.default_rng(0)
-    close, volume, funding = bars.close.copy(), bars.volume.copy(), bars.funding.copy()
-    close[cut:] *= rng.uniform(0.2, 5.0, close[cut:].shape)
-    volume[cut:] *= rng.uniform(0.0, 9.0, volume[cut:].shape)
-    funding[cut:] += rng.normal(0.0, 0.01, funding[cut:].shape)
-    changed = build_panel(replace(bars, close=close, volume=volume, funding=funding))
-    last = _CUT_WEEK + 1
-    return (
-        np.array_equal(panel.symbol_ids[:last], changed.symbol_ids[:last])
-        and np.array_equal(panel.feature_ranks[:, :last], changed.feature_ranks[:, :last])
-        and not np.array_equal(panel.feature_ranks[:, last:], changed.feature_ranks[:, last:])
-    )
 
 
 def _timed_search(
@@ -76,7 +55,7 @@ def run_dry_run(seed: int, workers: int, generations: int, timing_runs: int) -> 
     bars = synthetic_bars(seed)
     panel = build_panel(bars)
     windows = evaluation_windows(panel.weeks)
-    checks = {"future_is_ignored": _future_is_ignored(bars, panel)}
+    checks = {"future_is_ignored": future_is_ignored(bars, panel, _CUT_WEEK)}
 
     seconds = []
     with ProcessPoolExecutor(workers) as pool:
@@ -116,11 +95,7 @@ def run_dry_run(seed: int, workers: int, generations: int, timing_runs: int) -> 
             "full_searches_in_study": full_searches,
             "projected_study_minutes": round(float(np.median(seconds)) * full_searches / 60, 1),
         },
-        "versions": {
-            "python": platform.python_version(),
-            "numpy": np.__version__,
-            "numba": numba.__version__,
-        },
+        "versions": library_versions(),
     }
 
 

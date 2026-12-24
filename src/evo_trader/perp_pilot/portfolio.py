@@ -78,6 +78,15 @@ def simulate_weeks(
     return net
 
 
+def target_weights(panel: WeeklyPanel, scores: np.ndarray) -> np.ndarray:
+    """Target weights (week, slot) before contracts without an entry price drop out (P-05)."""
+    weights = np.zeros(panel.symbol_ids.shape)
+    for week, count in enumerate(panel.n_contracts):
+        if count >= MIN_CONTRACTS:
+            _set_targets(scores[week], count, weights[week])
+    return weights
+
+
 def net_returns(panel: WeeklyPanel, scores: np.ndarray, cost: float = BASE_COST) -> np.ndarray:
     """Weekly net returns of the quintile portfolio built from ``scores`` (week, slot)."""
     if scores.shape != panel.symbol_ids.shape:
