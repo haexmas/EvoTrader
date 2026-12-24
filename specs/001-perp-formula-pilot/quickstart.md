@@ -16,6 +16,8 @@ python -m experiments.perp_pilot_dry_run --output dry_run.json
 
 # Studie ausführen
 
+Die Studie ist mit `STOP_NOT_TESTABLE` beendet. Die Befehle dienen nur noch dazu, die Vorprüfung nachzurechnen.
+
 Jeder Schritt läuft einmal und nur, wenn der vorige bestanden ist. Alle Änderungen müssen eingecheckt sein.
 
 **Eingaben:**

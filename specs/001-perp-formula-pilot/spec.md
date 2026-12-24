@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Approved (2026-12-24)
+**Status**: Abgeschlossen am 2026-12-24 mit `STOP_NOT_TESTABLE`. Die Vorprüfung fand das eingepflanzte Signal in weniger als den geforderten 16 von 20 Datensätzen. Es gab keinen Lauf auf echten Renditen, und ein weiterer Lauf als Fortsetzung ist nach FR-022 ausgeschlossen.
 
 **Input**: User description: "Vorregistrierte Pilotstudie: Evolution kleiner lesbarer Formeln für ein wöchentliches marktneutrales Long/Short-Ranking auf Krypto-Perpetuals, mit Ridge-, Gleichgewichts- und Permutations-Kontrollen und festen Abbruchregeln. Nur Spezifikation, kein Code, kein Testlauf."
 

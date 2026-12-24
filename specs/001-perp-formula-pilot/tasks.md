@@ -44,8 +44,8 @@ T001 bis T003 vor allem anderen. T006 vor T007, T007 und T011 vor T010, alles vo
 
 ## Phase 6: Studie ausführen
 
-- [ ] T022 Studie im privaten Forschungsregister eintragen (FR-024)
-- [ ] T023 Vorprüfung ausführen
-- [ ] T024 Hauptlauf ausführen, falls die Vorprüfung besteht
-- [ ] T025 Veto-Blick ausführen, falls alle Gates bestehen
-- [ ] T026 Bericht nach FR-025 schreiben
+- [x] T022 Studie im privaten Forschungsregister eintragen (FR-024)
+- [x] T023 Vorprüfung ausführen: `STOP_NOT_TESTABLE`
+- [x] T024 Hauptlauf ausführen, falls die Vorprüfung besteht: entfällt
+- [x] T025 Veto-Blick ausführen, falls alle Gates bestehen: entfällt
+- [x] T026 Bericht nach FR-025 schreiben (liegt im privaten Forschungsregister)
