@@ -2,7 +2,8 @@
 
 A data directory holds ``px/<SYMBOL>.csv`` (date, c, v) and ``funding/<SYMBOL>.csv``
 (time, rate), both in ascending UTC order. Reading stops at the first row after the
-requested period, so later prices never enter the process (FR-002).
+requested period, so later prices never enter the process (FR-002). The checksums cover the
+rows that were used, taken while they are read, and nothing after the period.
 """
 
 from __future__ import annotations
@@ -50,46 +51,59 @@ class _Listing:
     crypto_since: dict[str, np.datetime64]
 
 
-def _read_listing(path: Path) -> _Listing:
+def _read_listing(path: Path) -> tuple[_Listing, str]:
+    """The listing and the checksum of its file."""
+    content = path.read_bytes()
     since: dict[bool, dict[str, np.datetime64]] = {True: {}, False: {}}
-    for entry in json.loads(path.read_text(encoding="utf-8"))["symbols"]:
+    for entry in json.loads(content)["symbols"]:
         kind = entry["contractType"]
         if entry["quoteAsset"] == "USDT" and kind in ("PERPETUAL", _NON_CRYPTO):
             day = np.datetime64(int(entry["onboardDate"]), "ms").astype("datetime64[D]")
             since[kind == _NON_CRYPTO][entry["symbol"]] = day
-    return _Listing(non_crypto_since=since[True], crypto_since=since[False])
+    listing = _Listing(non_crypto_since=since[True], crypto_since=since[False])
+    return listing, hashlib.sha256(content).hexdigest()
 
 
-def _rows(path: Path, columns: tuple[str, ...], end: str) -> Iterator[list[str]]:
-    """Rows whose first column is before ``end``; the first later row ends the reading."""
+def _rows(
+    path: Path, columns: tuple[str, ...], end: np.datetime64, digest: hashlib._Hash
+) -> Iterator[tuple[np.datetime64, list[str]]]:
+    """Rows timed before ``end``, added to ``digest``; the first later row ends the reading."""
+    digest.update(f"{path.parent.name}/{path.name}\n".encode())
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.reader(handle)
         if tuple(next(reader, ())) != columns:
             raise ValueError(f"{path.name}: expected the columns {columns}")
-        previous = ""
+        previous = np.datetime64(0, "ms")
         for row in reader:
-            if row[0] >= end:
+            time = np.datetime64(row[0], "ms")
+            if time >= end:
                 return
-            if row[0] <= previous:
+            if not time > previous:
                 raise ValueError(f"{path.name}: rows are not in ascending order at {row[0]}")
-            previous = row[0]
-            yield row
+            previous = time
+            digest.update((",".join(row) + "\n").encode())
+            yield time, row[1:]
 
 
-def _read_contract(directory: Path, symbol: str, dates: np.ndarray) -> _Contract:
+def _read_contract(
+    directory: Path, symbol: str, dates: np.ndarray, digest: hashlib._Hash
+) -> _Contract:
     """One contract on ``dates``; days without a row have volume zero."""
     close, volume = np.full(len(dates), np.nan), np.zeros(len(dates))
     end = dates[-1] + _DAY
-    for day, price, size in _rows(directory / "px" / f"{symbol}.csv", ("date", "c", "v"), str(end)):
-        index = int((np.datetime64(day, "D") - dates[0]) / _DAY)
+    path = directory / "px" / f"{symbol}.csv"
+    for day, (price, size) in _rows(path, ("date", "c", "v"), end, digest):
+        index = int((day.astype("datetime64[D]") - dates[0]) / _DAY)
         if index >= 0:
             close[index], volume[index] = float(price), float(size)
 
     # Payments snap to the nearest hour (P-06), so 00:00 of the next day runs up to 00:30.
     path = directory / "funding" / f"{symbol}.csv"
-    events = list(_rows(path, ("time", "rate"), f"{end} 00:30"))
+    events = list(_rows(path, ("time", "rate"), end + np.timedelta64(30, "m"), digest))
     times = np.array([time for time, _ in events], dtype="datetime64[ms]")
-    rates = np.array([float(rate) for _, rate in events])
+    rates = np.array([float(rate) for _, (rate,) in events])
+    if not np.all(np.isfinite(rates)):
+        raise ValueError(f"{path.name}: funding rates must be finite")
     paid_days = funding_by_day(times, np.ones(len(rates)), dates) > 0
     funding = np.where(paid_days, funding_by_day(times, rates, dates), np.nan)
     return _Contract(close, volume, funding)
@@ -104,30 +118,18 @@ def _symbols(directory: Path) -> list[str]:
     return sorted(names["px"])
 
 
-def _digest(directory: Path) -> str:
-    """One checksum over names and contents of all price and funding files."""
-    total = hashlib.sha256()
-    for kind in _KINDS:
-        for path in sorted((directory / kind).glob("*.csv")):
-            content = hashlib.sha256(path.read_bytes()).hexdigest()
-            total.update(f"{content}  {kind}/{path.name}\n".encode())
-    return total.hexdigest()
-
-
-def _file_digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _read_period(directory: Path, dates: np.ndarray, listing: _Listing) -> dict[str, _Contract]:
-    """All contracts of a directory, without the days of a non-crypto contract (P-03)."""
-    contracts = {}
+def _read_period(
+    directory: Path, dates: np.ndarray, listing: _Listing
+) -> tuple[dict[str, _Contract], str]:
+    """All contracts without the days of a non-crypto contract (P-03), and their checksum."""
+    contracts, digest = {}, hashlib.sha256()
     for symbol in _symbols(directory):
-        contract = _read_contract(directory, symbol, dates)
+        contract = _read_contract(directory, symbol, dates, digest)
         since = listing.non_crypto_since.get(symbol)
         if since is not None:
             contract.volume[dates >= since] = 0.0
         contracts[symbol] = contract
-    return contracts
+    return contracts, digest.hexdigest()
 
 
 def _assemble(
@@ -164,13 +166,11 @@ def _development_dates() -> np.ndarray:
 
 def load_development_bars(directory: Path, exchange_info: Path) -> LoadedBars:
     """All bars up to the last exit before the veto period (FR-002)."""
-    listing = _read_listing(exchange_info)
+    listing, listing_digest = _read_listing(exchange_info)
     dates = _development_dates()
-    bars, record = _assemble(dates, _read_period(directory, dates, listing), listing)
-    record["sha256"] = {
-        "development_files": _digest(directory),
-        "exchange_info": _file_digest(exchange_info),
-    }
+    contracts, digest = _read_period(directory, dates, listing)
+    bars, record = _assemble(dates, contracts, listing)
+    record["sha256"] = {"development_files": digest, "exchange_info": listing_digest}
     return LoadedBars(bars, record)
 
 
@@ -181,15 +181,15 @@ def load_veto_bars(
 
     ``unavailable`` names contracts for which the source has no data (P-40).
     """
-    listing = _read_listing(exchange_info)
+    listing, listing_digest = _read_listing(exchange_info)
     early = _development_dates()
     late = np.arange(LAST_DEVELOPMENT_DAY + _DAY, LAST_VETO_DAY + _DAY)
-    before = _read_period(development, early, listing)
+    before, development_digest = _read_period(development, early, listing)
 
     newest = LAST_VETO_DAY - MIN_HISTORY_DAYS * _DAY
     required = {symbol for symbol, contract in before.items() if contract.volume[-1] > 0}
     required |= {symbol for symbol, since in listing.crypto_since.items() if since <= newest}
-    after = _read_period(veto, late, listing)
+    after, veto_digest = _read_period(veto, late, listing)
     present = {symbol for symbol, contract in after.items() if np.any(contract.volume > 0)}
     missing = required - present - set(unavailable)
     if missing:
@@ -209,9 +209,9 @@ def load_veto_bars(
     bars, record = _assemble(np.concatenate([early, late]), joined, listing)
     record["unavailable"] = sorted(unavailable)
     record["sha256"] = {
-        "development_files": _digest(development),
-        "veto_files": _digest(veto),
-        "exchange_info": _file_digest(exchange_info),
+        "development_files": development_digest,
+        "veto_files": veto_digest,
+        "exchange_info": listing_digest,
     }
     return LoadedBars(bars, record)
 

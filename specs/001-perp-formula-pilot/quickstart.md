@@ -16,12 +16,21 @@ python -m experiments.perp_pilot_dry_run --output dry_run.json
 
 # Studie ausführen
 
-Jeder Schritt läuft einmal und nur, wenn der vorige bestanden ist. `DATEN` enthält `px/` und `funding/` mit einer CSV-Datei je Kontrakt, `LISTE` ist die archivierte Antwort von Binance auf `exchangeInfo`. Alle Änderungen müssen eingecheckt sein.
+Jeder Schritt läuft einmal und nur, wenn der vorige bestanden ist. Alle Änderungen müssen eingecheckt sein.
+
+**Eingaben:**
+
+- `DATEN`: Ordner mit `px/` und `funding/`, darin je Kontrakt eine gleichnamige CSV-Datei, etwa `px/BTCUSDT.csv` und `funding/BTCUSDT.csv`. Kopfzeilen sind genau `date,c,v` (Tag, Schlusskurs, Volumen) und `time,rate` (Zeitpunkt, Funding-Satz). Zeiten sind UTC und aufsteigend.
+- `LISTE`: die archivierte Antwort von Binance auf `exchangeInfo`.
+- `S-NNNN`: Nummer der Studie im privaten Register. Der Eintrag muss vor dem Hauptlauf bestehen (FR-024); das Programm prüft nur das Format der Nummer.
+- `VETODATEN`: Ordner wie `DATEN` für die Zeit ab dem 2025-05-19. Er wird erst nach bestandenen Gates vervollständigt und gelesen (P-40).
 
 ```bash
 python -m experiments.perp_pilot_study preflight --development DATEN --exchange-info LISTE --output preflight.json
 python -m experiments.perp_pilot_study main --development DATEN --exchange-info LISTE --preflight preflight.json --register-id S-NNNN --output main.json
 python -m experiments.perp_pilot_study veto --development DATEN --exchange-info LISTE --main main.json --veto VETODATEN --output veto.json
 ```
+
+Fehlen im Veto-Schritt Kontrakte, bricht er vor der Auswertung ab und nennt sie. Dann die Daten bei der Börse nachladen. Nur was dort weder über die Schnittstelle noch im Archiv zu bekommen ist, wird mit `--unavailable AAAUSDT BBBUSDT` angegeben.
 
 Ist `outcome` in der Ergebnisdatei `null`, darf der nächste Schritt folgen. Jeder andere Wert beendet die Studie.

@@ -52,11 +52,29 @@ def source(tmp_path: Path) -> tuple[Path, Path]:
 def test_reading_stops_before_the_veto_period(source) -> None:
     root, listing = source
     path = root / "px" / "BTCUSDT.csv"
+    before = load_development_bars(root, listing).record["sha256"]
     path.write_text(path.read_text() + "2025-05-20,not-a-number,never read\n")
     loaded = load_development_bars(root, listing)
+    assert loaded.record["sha256"] == before
     assert loaded.bars.dates[-1] == LAST_DEVELOPMENT_DAY == np.datetime64("2025-05-18")
     # The payment at 00:00 of 2025-05-19 closes the last day, the next one is not loaded.
     assert loaded.bars.funding[-1, 0] == pytest.approx(0.001)
+
+
+def test_funding_times_may_use_the_iso_separator(source) -> None:
+    root, listing = source
+    path = root / "funding" / "BTCUSDT.csv"
+    path.write_text(path.read_text().replace(" 00:00", "T00:00"))
+    assert load_development_bars(root, listing).bars.funding[-1, 0] == pytest.approx(0.001)
+
+
+@pytest.mark.parametrize("rate", ["inf", "nan"])
+def test_undefined_funding_rates_are_refused(source, rate: str) -> None:
+    root, listing = source
+    path = root / "funding" / "BTCUSDT.csv"
+    path.write_text(path.read_text().replace("0.001", rate, 1))
+    with pytest.raises(ValueError, match="finite"):
+        load_development_bars(root, listing)
 
 
 def test_reused_ticker_keeps_its_earlier_crypto_contract(source, tmp_path: Path) -> None:
