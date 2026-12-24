@@ -8,7 +8,8 @@
         --output veto.json
 
 Every step refuses to replace its result file and to follow a step that did not pass, ran on
-other data or ran on another commit.
+other data or ran on another commit. The veto step leaves a claim next to the main result, so a
+second look on other veto data is refused.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from evo_trader.perp_pilot.local_data import LoadedBars, load_development_bars, load_veto_bars
-from evo_trader.perp_pilot.provenance import clean_commit, library_versions, write_once
+from evo_trader.perp_pilot.provenance import claim_once, clean_commit, library_versions, write_once
 from evo_trader.perp_pilot.study import run_main, run_preflight, run_veto
 
 
@@ -93,6 +94,13 @@ def _run_veto_step(arguments: argparse.Namespace, commit: str) -> dict[str, obje
             arguments.development, arguments.veto, arguments.exchange_info, arguments.unavailable
         )
         _require_same_data(loaded, before)
+        claim = {
+            "commit": commit,
+            "register_id": before["register_id"],
+            "sha256": loaded.record["sha256"],
+            "unavailable": loaded.record["unavailable"],
+        }
+        claim_once(arguments.main.with_suffix(".veto-claim.json"), claim)
         records.append(loaded.record)
         return loaded.bars
 

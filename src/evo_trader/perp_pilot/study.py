@@ -128,11 +128,11 @@ def run_preflight(bars: DailyBars, mapper: Mapper = map) -> Result:
         permute_returns(panel, seeded_rng(PLANTED_STREAM, number))
         for number in range(1, PLANTED_DATASETS + 1)
     ]
+    strength = calibrate_strength(shuffled, windows)  # before any evolution (P-37)
     checks = _technical_checks(bars, panel, shuffled[0], mapper)
     if not all(checks.values()):
         return {"checks": checks, "outcome": Outcome.INVALID.value}
 
-    strength = calibrate_strength(shuffled, windows)
     datasets = [_detect(plant_signal(each, strength), windows, mapper) for each in shuffled]
     detected = np.array([dataset["detected"] for dataset in datasets])
     return {

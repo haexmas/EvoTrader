@@ -40,7 +40,11 @@ def weights_are_balanced(panel: WeeklyPanel, scores: np.ndarray) -> bool:
 
 
 def net_equals_gross_without_cost(panel: WeeklyPanel, scores: np.ndarray) -> bool:
-    """At zero cost the net return is price gains plus funding, summed directly."""
+    """At zero cost the net return is price gains plus funding, summed directly (P-09)."""
     outcome = np.where(panel.enterable, panel.price_return - panel.funding, 0.0)
     gross = (target_weights(panel, scores) * outcome).sum(axis=1)
+    ruined = np.flatnonzero(gross <= -1.0)
+    if len(ruined):
+        gross[ruined[0]] = -1.0
+        gross[ruined[0] + 1 :] = 0.0
     return bool(np.allclose(net_returns(panel, scores, 0.0), gross, rtol=0.0, atol=_TOLERANCE))
