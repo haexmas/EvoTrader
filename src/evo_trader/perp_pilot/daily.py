@@ -62,7 +62,7 @@ def funding_by_day(times: np.ndarray, rates: np.ndarray, dates: np.ndarray) -> n
     """Sum funding events into the day whose bar they close; times snap to full hours (P-06)."""
     hours = (times.astype("datetime64[ms]") + np.timedelta64(30, "m")).astype("datetime64[h]")
     days = (hours - np.timedelta64(1, "h")).astype("datetime64[D]")
-    position = (days - dates[0]).astype(np.int64)
+    position = (days - dates[0].astype("datetime64[D]")).astype(np.int64)
     inside = (position >= 0) & (position < len(dates))
     return np.bincount(position[inside], weights=rates[inside], minlength=len(dates))
 
