@@ -14,7 +14,12 @@ from evo_trader.perp_pilot.arms import (
     simple_arm_scores,
 )
 from evo_trader.perp_pilot.daily import build_panel
-from evo_trader.perp_pilot.evolution import block_bounds, search, training_fitness
+from evo_trader.perp_pilot.evolution import (
+    SearchSettings,
+    block_bounds,
+    search,
+    training_fitness,
+)
 from evo_trader.perp_pilot.formula import (
     ABS,
     MAX,
@@ -76,9 +81,9 @@ def test_constant_formulas_are_invalid(formula: tuple[int, ...]) -> None:
 
 def test_search_is_repeatable_and_returns_its_best_formula() -> None:
     train = shuffled_panel().slice(0, 57)
-    first = search(train, 1, 1, generations=4)
-    assert first == search(train, 1, 1, generations=4)
-    assert first != search(train, 1, 2, generations=4)
+    first = search(train, 1, 1, SearchSettings(generations=4))
+    assert first == search(train, 1, 1, SearchSettings(generations=4))
+    assert first != search(train, 1, 2, SearchSettings(generations=4))
     assert first.fitness == training_fitness(first.formula, train)
 
 
@@ -88,8 +93,8 @@ def test_test_period_outcomes_do_not_reach_the_arms() -> None:
     price_return = panel.price_return.copy()
     price_return[windows[0].train_stop :] = 0.5
     changed = WeeklyPanel(**{**panel.__dict__, "price_return": price_return})
-    before, _ = run_evo(panel, windows, generations=2)
-    after, _ = run_evo(changed, windows, generations=2)
+    before, _ = run_evo(panel, windows, settings=SearchSettings(generations=2))
+    after, _ = run_evo(changed, windows, settings=SearchSettings(generations=2))
     np.testing.assert_array_equal(before, after)
     simple = simple_arm_scores(changed, windows)
     for name, scores in simple_arm_scores(panel, windows).items():

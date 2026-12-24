@@ -28,7 +28,7 @@ from evo_trader.perp_pilot.decision import (
     decide,
     evaluate_gates,
 )
-from evo_trader.perp_pilot.evolution import Found, training_fitness
+from evo_trader.perp_pilot.evolution import Found, SearchSettings, training_fitness
 from evo_trader.perp_pilot.panel import WeeklyPanel, Window, permute_returns, evaluation_windows
 from evo_trader.perp_pilot.planted import calibrate_strength
 from evo_trader.perp_pilot.portfolio import BASE_COST, STRESS_COST
@@ -46,7 +46,7 @@ def _timed_search(
     mapper: Callable[..., Iterable[Found]],
 ) -> tuple[np.ndarray, list[Found], float]:
     started = time.perf_counter()
-    scores, found = run_evo(panel, windows, mapper, generations)
+    scores, found = run_evo(panel, windows, mapper, SearchSettings(generations=generations))
     return scores, found, time.perf_counter() - started
 
 

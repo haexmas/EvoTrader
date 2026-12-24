@@ -9,10 +9,11 @@ import numpy as np
 
 from evo_trader.perp_pilot.daily import cross_section_rank
 from evo_trader.perp_pilot.evolution import (
-    GENERATIONS,
     N_BLOCKS,
+    PILOT_SEARCH,
     START_VALUES,
     Found,
+    SearchSettings,
     block_bounds,
     search,
 )
@@ -32,12 +33,12 @@ class SearchTask:
     train: WeeklyPanel
     window_number: int
     start_value: int
-    generations: int = GENERATIONS
+    settings: SearchSettings = PILOT_SEARCH
 
 
 def run_search(task: SearchTask) -> Found:
     """Module-level entry point for process pools."""
-    return search(task.train, task.window_number, task.start_value, task.generations)
+    return search(task.train, task.window_number, task.start_value, task.settings)
 
 
 def rank_weeks(values: np.ndarray, n_contracts: np.ndarray) -> np.ndarray:
@@ -146,11 +147,11 @@ def simple_arm_scores(panel: WeeklyPanel, windows: Sequence[Window]) -> dict[str
 
 
 def search_tasks(
-    panel: WeeklyPanel, windows: Sequence[Window], generations: int = GENERATIONS
+    panel: WeeklyPanel, windows: Sequence[Window], settings: SearchSettings = PILOT_SEARCH
 ) -> list[SearchTask]:
     """The 35 evolutions of one full run, ordered by window and start value."""
     return [
-        SearchTask(panel.slice(0, window.train_stop), number, start_value, generations)
+        SearchTask(panel.slice(0, window.train_stop), number, start_value, settings)
         for number, window in enumerate(windows, start=1)
         for start_value in START_VALUES
     ]
@@ -178,10 +179,10 @@ def run_evo(
     panel: WeeklyPanel,
     windows: Sequence[Window],
     mapper: Callable[..., Iterable[Found]] = map,
-    generations: int = GENERATIONS,
+    settings: SearchSettings = PILOT_SEARCH,
 ) -> tuple[np.ndarray, list[Found]]:
     """Scores of ``EVO`` over the joined test weeks; ``mapper`` may be a pool's ``map``."""
-    found = list(mapper(run_search, search_tasks(panel, windows, generations)))
+    found = list(mapper(run_search, search_tasks(panel, windows, settings)))
     return evo_scores(panel, windows, found), found
 
 

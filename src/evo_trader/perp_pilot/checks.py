@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 
 import numpy as np
 
+from evo_trader.perp_pilot.arms import run_evo
 from evo_trader.perp_pilot.daily import DailyBars, build_panel
-from evo_trader.perp_pilot.panel import WeeklyPanel
+from evo_trader.perp_pilot.evolution import Found
+from evo_trader.perp_pilot.panel import WeeklyPanel, evaluation_windows
+from evo_trader.perp_pilot.planted import known_scores
 from evo_trader.perp_pilot.portfolio import net_returns, target_weights
 
 _TOLERANCE = 1e-12
@@ -48,3 +52,23 @@ def net_equals_gross_without_cost(panel: WeeklyPanel, scores: np.ndarray) -> boo
         gross[ruined[0]] = -1.0
         gross[ruined[0] + 1 :] = 0.0
     return bool(np.allclose(net_returns(panel, scores, 0.0), gross, rtol=0.0, atol=_TOLERANCE))
+
+
+def technical_checks(
+    bars: DailyBars,
+    panel: WeeklyPanel,
+    shuffled: WeeklyPanel,
+    mapper: Callable[..., Iterable[Found]],
+) -> dict[str, bool]:
+    """FR-017, computed on shuffled outcomes only."""
+    windows = evaluation_windows(panel.weeks)
+    scores = known_scores(shuffled)
+    first, second = (run_evo(shuffled, windows, mapper) for _ in range(2))
+    return {
+        "future_is_ignored": all(
+            future_is_ignored(bars, panel, window.test_start) for window in windows
+        ),
+        "net_equals_gross_without_cost": net_equals_gross_without_cost(shuffled, scores),
+        "weights_are_balanced": weights_are_balanced(shuffled, scores),
+        "repeat_is_identical": first[1] == second[1] and np.array_equal(first[0], second[0]),
+    }

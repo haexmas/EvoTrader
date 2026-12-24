@@ -44,6 +44,16 @@ def gate_added_value(evo: np.ndarray, ridge: np.ndarray) -> Gate:
     return Gate(p_value <= MAX_P_VALUE, {"p_value": p_value})
 
 
+def detection(evo: np.ndarray, ridge: np.ndarray) -> dict[str, bool | float]:
+    """Whether returns on a planted data set pass both G1 and G2, with the two values."""
+    tradability, added_value = gate_tradability(evo), gate_added_value(evo, ridge)
+    return {
+        "detected": tradability.passed and added_value.passed,
+        "evo_sharpe": tradability.values["sharpe"],
+        "p_value_against_ridge": added_value.values["p_value"],
+    }
+
+
 def evaluate_gates(
     weeks: np.ndarray,
     returns: Mapping[str, np.ndarray],

@@ -20,11 +20,7 @@ from evo_trader.perp_pilot.arms import (
     run_evo,
     simple_arm_scores,
 )
-from evo_trader.perp_pilot.checks import (
-    future_is_ignored,
-    net_equals_gross_without_cost,
-    weights_are_balanced,
-)
+from evo_trader.perp_pilot.checks import technical_checks
 from evo_trader.perp_pilot.daily import DailyBars, build_panel
 from evo_trader.perp_pilot.decision import (
     PERMUTATIONS,
@@ -32,9 +28,8 @@ from evo_trader.perp_pilot.decision import (
     Gate,
     Outcome,
     decide,
+    detection,
     evaluate_gates,
-    gate_added_value,
-    gate_tradability,
     is_testable,
 )
 from evo_trader.perp_pilot.evolution import START_VALUES, Found
@@ -48,7 +43,7 @@ from evo_trader.perp_pilot.panel import (
     evaluation_windows,
     permute_returns,
 )
-from evo_trader.perp_pilot.planted import calibrate_strength, known_scores, plant_signal
+from evo_trader.perp_pilot.planted import calibrate_strength, plant_signal
 from evo_trader.perp_pilot.portfolio import BASE_COST, STRESS_COST, net_returns
 from evo_trader.perp_pilot.statistics import (
     PERMUTATION_STREAM,
@@ -63,7 +58,7 @@ Mapper = Callable[..., Iterable[Found]]
 Result = dict[str, object]
 
 
-def _formula_rows(found: Sequence[Found]) -> list[Result]:
+def formula_rows(found: Sequence[Found]) -> list[Result]:
     """Selected formulas in the order of the searches: by window, then by start value."""
     return [
         {
@@ -88,35 +83,14 @@ def _summary(returns: np.ndarray) -> Result:
     }
 
 
-def _technical_checks(
-    bars: DailyBars, panel: WeeklyPanel, shuffled: WeeklyPanel, mapper: Mapper
-) -> dict[str, bool]:
-    """FR-017, computed on shuffled outcomes only."""
-    windows = evaluation_windows(panel.weeks)
-    scores = known_scores(shuffled)
-    first, second = (run_evo(shuffled, windows, mapper) for _ in range(2))
-    return {
-        "future_is_ignored": all(
-            future_is_ignored(bars, panel, window.test_start) for window in windows
-        ),
-        "net_equals_gross_without_cost": net_equals_gross_without_cost(shuffled, scores),
-        "weights_are_balanced": weights_are_balanced(shuffled, scores),
-        "repeat_is_identical": first[1] == second[1] and np.array_equal(first[0], second[0]),
-    }
-
-
 def _detect(planted: WeeklyPanel, windows: Sequence[Window], mapper: Mapper) -> Result:
     """Whether the evolution passes G1 and G2 on one planted data set."""
     scores, found = run_evo(planted, windows, mapper)
     evo = evaluation_returns(planted, windows, scores, BASE_COST)
     ridge = linear_arm_scores(learn_ridge, planted, windows)
-    tradability = gate_tradability(evo)
-    added_value = gate_added_value(evo, evaluation_returns(planted, windows, ridge, BASE_COST))
     return {
-        "detected": tradability.passed and added_value.passed,
-        "evo_sharpe": tradability.values["sharpe"],
-        "p_value_against_ridge": added_value.values["p_value"],
-        "formulas": _formula_rows(found),
+        **detection(evo, evaluation_returns(planted, windows, ridge, BASE_COST)),
+        "formulas": formula_rows(found),
     }
 
 
@@ -129,7 +103,7 @@ def run_preflight(bars: DailyBars, mapper: Mapper = map) -> Result:
         for number in range(1, PLANTED_DATASETS + 1)
     ]
     strength = calibrate_strength(shuffled, windows)  # before any evolution (P-37)
-    checks = _technical_checks(bars, panel, shuffled[0], mapper)
+    checks = technical_checks(bars, panel, shuffled[0], mapper)
     if not all(checks.values()):
         return {"checks": checks, "outcome": Outcome.INVALID.value}
 
@@ -197,7 +171,7 @@ def run_main(bars: DailyBars, mapper: Mapper = map) -> Result:
             for name in scores
         },
         "permuted_sharpes": permuted.tolist(),
-        "formulas": _formula_rows(found),
+        "formulas": formula_rows(found),
         "learned_rules": _learned_rules(panel, windows),
     }
 

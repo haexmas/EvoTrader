@@ -6,6 +6,7 @@ import json
 import math
 import os
 import platform
+import re
 import subprocess
 from pathlib import Path
 
@@ -31,6 +32,32 @@ def clean_commit() -> str:
     if git("status", "--porcelain", "--untracked-files=no"):
         raise RuntimeError("commit all changes before a study run")
     return git("rev-parse", "HEAD")
+
+
+def open_predecessor(path: Path, step: str, commit: str) -> dict[str, object]:
+    """The result of the step before, if it left the study open on the same commit."""
+    result = json.loads(path.read_text(encoding="utf-8"))
+    if result["step"] != step:
+        raise ValueError(f"{path.name} is not a result of the step {step!r}")
+    if result["outcome"] is not None:
+        raise ValueError(f"the study already ended with {result['outcome']}")
+    if result["commit"] != commit:
+        raise ValueError(f"{path.name} was made with another commit")
+    return result
+
+
+def require_same_data(record: dict[str, object], before: dict[str, object]) -> None:
+    """Refuse input data whose checksums differ from the step before."""
+    now = record["sha256"]
+    if any(now[name] != digest for name, digest in before["data"]["sha256"].items()):
+        raise ValueError("the input data changed since the step before")
+
+
+def register_id(value: str) -> str:
+    """An entry number of the research register, for the command line."""
+    if not re.fullmatch(r"S-\d{4}", value):
+        raise ValueError("expected a register entry such as S-0001")
+    return value
 
 
 def _without_nan(value: object) -> object:
