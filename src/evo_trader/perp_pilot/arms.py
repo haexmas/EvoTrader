@@ -121,23 +121,28 @@ def _test_panel(panel: WeeklyPanel, windows: Sequence[Window]) -> WeeklyPanel:
     return panel.slice(windows[0].test_start, windows[-1].test_stop)
 
 
+def linear_arm_scores(
+    learn: Callable[[WeeklyPanel], np.ndarray], panel: WeeklyPanel, windows: Sequence[Window]
+) -> np.ndarray:
+    """Scores over the joined test weeks of an arm that learns feature weights per window."""
+    return np.concatenate(
+        [
+            _linear_scores(
+                learn(panel.slice(0, window.train_stop)),
+                panel.slice(window.test_start, window.test_stop),
+            )
+            for window in windows
+        ]
+    )
+
+
 def simple_arm_scores(panel: WeeklyPanel, windows: Sequence[Window]) -> dict[str, np.ndarray]:
     """Scores of ``RIDGE``, ``EQUAL`` and ``FUNDING`` over the joined test weeks."""
-    learners = {"RIDGE": learn_ridge, "EQUAL": learn_equal}
-    scores = {
-        name: np.concatenate(
-            [
-                _linear_scores(
-                    learn(panel.slice(0, window.train_stop)),
-                    panel.slice(window.test_start, window.test_stop),
-                )
-                for window in windows
-            ]
-        )
-        for name, learn in learners.items()
+    return {
+        "RIDGE": linear_arm_scores(learn_ridge, panel, windows),
+        "EQUAL": linear_arm_scores(learn_equal, panel, windows),
+        "FUNDING": -_test_panel(panel, windows).feature_ranks[_FUNDING_7D],
     }
-    scores["FUNDING"] = -_test_panel(panel, windows).feature_ranks[_FUNDING_7D]
-    return scores
 
 
 def search_tasks(

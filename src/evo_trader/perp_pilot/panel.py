@@ -21,6 +21,8 @@ FEATURE_NAMES = (
 )
 FIRST_TRAIN_WEEK = np.datetime64("2020-12-07")
 LAST_TEST_WEEK = np.datetime64("2025-05-12")
+LAST_VETO_WEEK = np.datetime64("2026-11-09")
+VETO_WEEKS = 78
 _WINDOW_STARTS = tuple(
     np.datetime64(day)
     for day in (
