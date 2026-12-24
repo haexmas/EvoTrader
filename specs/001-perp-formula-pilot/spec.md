@@ -153,7 +153,7 @@ Als Betreiber will ich die gefundenen Formeln lesen und die Zahlen reproduzieren
 - **FR-024**: Vor dem ersten Lauf auf echten Renditen MUST die Studie im privaten Forschungsregister mit unveränderten Regeln eingetragen sein. Alle vier Arme und der Veto-Blick werden als Versuche gezählt, auch erfolglose.
 - **FR-025**: Der Bericht MUST alle Arme, Gates, Intervalle, Formeln, Startwerte, Ausschlüsse und Prüfsummen der Eingabedaten enthalten. Abweichungen von dieser Spezifikation MUST dort benannt sein.
 - **FR-026**: Rohdaten und Ergebnisse früherer privater Studien MUST NOT in dieses öffentliche Repository gelangen.
-- **FR-027**: Was diese Spezifikation offen lässt, MUST vor dem Start der Vorprüfung schriftlich festgelegt und versioniert sein und danach unverändert bleiben. Dazu gehören mindestens: Selektion, Kreuzung, Mutation und Startwerte der Evolution, das Auswahlkriterium der Regularisierung und die Marktbereinigung bei `RIDGE`, Bootstrap-Variante und Berechnung des p-Werts für G2, die Bezugsgröße für Gewichtsänderungen sowie die Zuordnung von Funding, das genau zum Handelszeitpunkt anfällt.
+- **FR-027**: Was diese Spezifikation offen lässt, MUST vor dem Start der Vorprüfung schriftlich festgelegt und versioniert sein und danach unverändert bleiben. Dazu gehören mindestens: Selektion, Kreuzung, Mutation und Startwerte der Evolution, das Auswahlkriterium der Regularisierung und die Marktbereinigung bei `RIDGE`, Bootstrap-Variante und Berechnung des p-Werts für G2, die Bezugsgröße für Gewichtsänderungen sowie die Zuordnung von Funding, das genau zum Handelszeitpunkt anfällt. Diese Festlegungen stehen in [protocol.md](protocol.md).
 
 ### Key Entities
 
