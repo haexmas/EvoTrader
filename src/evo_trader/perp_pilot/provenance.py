@@ -48,8 +48,8 @@ def open_predecessor(path: Path, step: str, commit: str) -> dict[str, object]:
 
 def require_same_data(record: dict[str, object], before: dict[str, object]) -> None:
     """Refuse input data whose checksums differ from the step before."""
-    now = record["sha256"]
-    if any(now[name] != digest for name, digest in before["data"]["sha256"].items()):
+    now, then = record["sha256"], before["data"]["sha256"]
+    if any(now[name] != then.get(name) for name in ("development_files", "exchange_info")):
         raise ValueError("the input data changed since the step before")
 
 

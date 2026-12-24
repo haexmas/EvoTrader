@@ -10,6 +10,7 @@ from evo_trader.perp_pilot.arms import evo_scores
 from evo_trader.perp_pilot.daily import DailyBars, build_panel
 from evo_trader.perp_pilot.evolution import Found, SearchSettings, search, training_fitness
 from evo_trader.perp_pilot.panel import FEATURE_NAMES, evaluation_windows
+from evo_trader.perp_pilot.provenance import require_same_data
 from evo_trader.perp_pilot.reliability import SIGNAL_A, SIGNAL_B, VARIANTS, Verdict
 from evo_trader.perp_pilot.synthetic import synthetic_bars
 
@@ -131,6 +132,25 @@ def test_stage2_needs_both_signals(bars, monkeypatch) -> None:
     assert result["signal_b"]["known_detections"] == 4  # signal B itself is findable
     assert result["no_signal"]["detections"] == 0
     assert "cause" not in result["no_signal"]["datasets"][0]
+
+
+def test_stage2_does_not_trust_a_named_winner() -> None:
+    counts = {"BASE": 1, "SELECT": 4, "BUDGET": 3, "BOTH": 4}
+    stage1 = {
+        "variants": {name: {"detections": count} for name, count in counts.items()},
+        "chosen_variant": "SELECT",
+    }
+    assert reliability.confirmable_variant(stage1) == "SELECT"
+    with pytest.raises(ValueError, match="do not support"):
+        reliability.confirmable_variant({**stage1, "chosen_variant": "BOTH"})
+
+
+@pytest.mark.parametrize("before", [{"development_files": "d"}, {}])
+def test_missing_checksums_of_the_step_before_are_refused(before) -> None:
+    now = {"sha256": {"development_files": "d", "exchange_info": "e"}}
+    require_same_data(now, {"data": now})
+    with pytest.raises(ValueError, match="changed"):
+        require_same_data(now, {"data": {"sha256": before}})
 
 
 def test_all_data_sets_are_different(bars) -> None:
