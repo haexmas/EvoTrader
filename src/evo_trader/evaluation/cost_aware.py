@@ -30,6 +30,8 @@ class TradingRule:
         cls, cost_per_side: float, borrow_per_horizon: float, margin: float, full_size: int
     ) -> TradingRule:
         """Round trip plus a safety margin; shorts also earn back the borrow fee of one forecast horizon."""
+        if not min(cost_per_side, borrow_per_horizon, margin) >= 0.0:
+            raise ValueError("costs and margin must not be negative")
         long = 2.0 * cost_per_side + margin
         return cls(long, long + borrow_per_horizon, full_size)
 
@@ -65,7 +67,8 @@ def walk_forward_ridge(
         if len(target) <= features.shape[2]:
             raise ValueError(f"only {len(target)} training rows before period {start}")
         scale = inputs.std(axis=0)
-        scale[scale == 0.0] = np.inf  # a constant feature gets no weight
+        # A constant feature gets no weight; its computed deviation can be a rounding error above zero.
+        scale[scale <= 1e-12 * np.abs(inputs).max(axis=0)] = np.inf
         inputs = inputs / scale
         gram = inputs.T @ inputs + penalty * np.eye(inputs.shape[1])
         weights = np.linalg.solve(gram, inputs.T @ target) / scale
@@ -99,6 +102,10 @@ def net_period_returns(
     """
     if weights.shape != returns.shape:
         raise ValueError(f"weights {weights.shape} do not match returns {returns.shape}")
+    if not (cost_per_side >= 0.0 and borrow_per_period >= 0.0):
+        raise ValueError("costs must not be negative")
+    if not np.isfinite(weights).all():
+        raise ValueError("weights must be finite")
     held = weights != 0.0
     if not np.isfinite(returns[held]).all():
         raise ValueError("a held asset has no return")
