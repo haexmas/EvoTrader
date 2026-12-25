@@ -42,14 +42,21 @@ class RidgeTests(unittest.TestCase):
         changed = walk_forward_ridge(features, latest_known, **SETTINGS)
         self.assertFalse(np.allclose(changed[100:125], forecast[100:125]))
 
-    def test_missing_asset_has_no_forecast_and_constant_feature_no_weight(self) -> None:
+    def test_missing_asset_has_no_forecast(self) -> None:
         features, outcome = market(slope=-0.5)
         features[150, 7] = np.nan
-        features[:, :, 2] = 1.0
         forecast = walk_forward_ridge(features, outcome, **SETTINGS)
         self.assertTrue(np.isnan(forecast[150, 7]))
         self.assertEqual(np.isnan(forecast[100:]).sum(), 1)
-        self.assertLess(np.abs(forecast[100:][np.isfinite(forecast[100:])]).max(), 0.1)
+
+    def test_constant_feature_has_no_weight(self) -> None:
+        features, outcome = market(slope=-0.5)
+        expected = walk_forward_ridge(features[:, :, :2], outcome, **SETTINGS)
+        for constant in (0.0, 0.1, 1.0):  # 0.1 has a computed deviation of about 3e-17
+            with self.subTest(constant):
+                features[:, :, 2] = constant
+                forecast = walk_forward_ridge(features, outcome, **SETTINGS)
+                np.testing.assert_allclose(forecast, expected, rtol=0.0, atol=1e-12)
 
     def test_rejects_unusable_input(self) -> None:
         features, outcome = market(slope=0.0)
@@ -92,6 +99,8 @@ class WeightTests(unittest.TestCase):
         for arguments in ((-0.01, 0.01, 5), (0.01, float("nan"), 5), (0.01, 0.01, 0)):
             with self.subTest(arguments), self.assertRaises(ValueError):
                 TradingRule(*arguments)
+        with self.assertRaises(ValueError):
+            TradingRule.from_costs(-0.001, 0.0, 0.01, full_size=5)
 
 
 class AccountingTests(unittest.TestCase):
@@ -109,6 +118,14 @@ class AccountingTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             net_period_returns(np.array([[0.5, 0.0, -0.5]]), returns, 0.0)
+
+    def test_rejects_costs_that_would_pay_and_missing_weights(self) -> None:
+        weights, returns = np.array([[0.5, -0.5]]), np.zeros((1, 2))
+        for costs in ((-0.01, 0.0), (0.01, -0.01), (float("nan"), 0.0)):
+            with self.subTest(costs), self.assertRaises(ValueError):
+                net_period_returns(weights, returns, *costs)
+        with self.assertRaises(ValueError):
+            net_period_returns(np.array([[np.nan, -0.5]]), returns, 0.01)
 
 
 class EndToEndTests(unittest.TestCase):
