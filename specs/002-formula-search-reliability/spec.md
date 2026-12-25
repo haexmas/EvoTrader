@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Approved (2026-12-24)
+**Status**: Abgeschlossen am 2026-12-25 mit `UNRELIABLE`. Keine Variante erreichte in Stufe 1 die geforderten 90 von 100 Erkennungen, deshalb entfiel Stufe 2. Evolution wird in diesem Projekt nicht weiter als Signalsucher eingesetzt, und ein weiterer Lauf als Fortsetzung ist nach FR-014 ausgeschlossen.
 
 **Input**: User description: "Methodenstudie nur mit künstlichen Daten: Warum verfehlt die evolutionäre Formelsuche aus 001-perp-formula-pilot ein starkes eingepflanztes Signal zu oft, und lässt sie sich mit wenigen vorab festgelegten Änderungen zuverlässig machen? Eng begrenzt, feste Abbruchregel, keine echten Renditen, keine Fortsetzung der Studie 001. Nur Spezifikation, kein Code, kein Lauf."
 

@@ -22,7 +22,7 @@
 
 ## Phase 4: Studie ausführen
 
-- [ ] T010 Studie im privaten Forschungsregister eintragen (FR-017)
-- [ ] T011 Stufe 1 ausführen
-- [ ] T012 Stufe 2 ausführen, falls eine Variante mindestens 90 Erkennungen erreicht
-- [ ] T013 Bericht nach FR-019 schreiben
+- [x] T010 Studie im privaten Forschungsregister eintragen (FR-017)
+- [x] T011 Stufe 1 ausführen: `UNRELIABLE`
+- [x] T012 Stufe 2 ausführen, falls eine Variante mindestens 90 Erkennungen erreicht: entfällt
+- [x] T013 Bericht nach FR-019 schreiben (liegt im privaten Forschungsregister)
