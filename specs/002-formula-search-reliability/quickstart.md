@@ -1,5 +1,7 @@
 # Studie ausführen
 
+Die Studie ist mit `UNRELIABLE` beendet. Die Befehle dienen nur noch dazu, Stufe 1 nachzurechnen.
+
 **Voraussetzungen:** Python 3.10 oder neuer; alle Befehle laufen im Wurzelverzeichnis des Repositorys. Alle Änderungen müssen eingecheckt sein, und die Studie muss im privaten Register stehen (FR-017).
 
 ```bash
