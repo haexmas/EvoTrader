@@ -17,6 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 jit = ["numba>=0.58"]
 dev = ["pytest>=7.4"]
+plot = ["matplotlib>=3.7"]
 
 [project.scripts]
 evotrader-stage0 = "evotrader_fx20y.stage0_sandbox:main"
