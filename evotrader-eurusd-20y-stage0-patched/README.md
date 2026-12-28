@@ -98,3 +98,65 @@ von `plot_oos_equity`. Ergänzend zu den DST- und Engine-Tests prüft
 `test_outcomes_do_not_change_inputs_or_overlap` und
 `test_controls_match_year_and_local_hour` die Grenzen der Ereignisstudie,
 die Trennung von Eingaben und Ergebnissen sowie die Zuordnung der Kontrollen.
+
+## Evolution der Ausbruchswahrscheinlichkeit
+
+```bash
+python -m evotrader_fx20y.quiet_evolution EURUSD_bid.csv results/evolution
+```
+
+Die Studie bündelt Eintritte in Ruhefenster über 6, 24 oder 72 H1-Kerzen.
+Bei Gleichzeitigkeit gewinnt das kürzeste Fenster samt seiner Bewegungsschwelle.
+Pro Horizont (6 oder 24 H1-Handelskerzen) bleiben nur zeitlich getrennte
+Folgefenster mit vollständigem Kontext und Ende im selben UTC-Jahr.
+Das Ziel ist die starke absolute Bewegung am Ende des Fensters. Die Richtung
+und zwischenzeitliche Spitzen gehen nicht als Treffer ein.
+
+Für jede der neun Fensterlängen aus dem Katalog messen wir die mittlere
+Kerzenspanne in der jüngsten Hälfte (abgerundet) relativ zum ganzen Fenster
+und die absolute Nettoänderung relativ zur Gesamtspanne. H4 und D1 gehen
+erst nach Schluss ein, mit maximal 4 bzw. 24 Stunden Alter. Dadurch fallen
+auch Zeiten nach dem Wochenende aus. Alle Modelle sehen dieselben Fälle.
+
+Die Basis ist die Trefferhäufigkeit von 2012. Die weiteren Modelle verwenden
+New Yorker Stunde als Sinus und Kosinus, zusätzlich H1 oder zusätzlich H1,
+H4 und D1. Standardisierung und Suche verwenden ausschließlich 2012.
+Pro Modell werden drei logistische Modelle durch sep-CMA-ES optimiert
+(Seeds 17, 42, 73, je 60 Generationen à 36 Kandidaten). Ziel ist minimaler
+mittlerer Log-Loss plus 0,01 mal Summe der quadrierten standardisierten
+Gewichte ohne Achsenabschnitt. Die drei besten Parametersätze, je einer
+pro Seed, werden gemittelt. Die lineare Kombination prüft additive Effekte.
+
+- `weights_*.csv` enthält Gewichte für die unskalierten Eingaben inklusive
+  `bias`. Die logistische Funktion liefert die geschätzte Wahrscheinlichkeit.
+- `predictions_*.csv` enthält 2013 alle Prognosen und tatsächlichen Ergebnisse.
+  `strong` und `end_utc` dienen nur der Auswertung. Für die zusätzliche
+  Warnungsanalyse gilt pro Modell mindestens das 90. Perzentil der
+  Trainingsprognosen. Die konstante Basis hat keine Warnungsregel.
+- `comparison.csv` zeigt mittlere quadratische Prognosefehler (Brier,
+  kleiner ist besser). `vs_H1` ist die gepaarte Differenz zum H1-Modell.
+  Die Näherungsintervalle nutzen 1,96 Standardfehler mit Clusterung nach
+  Kalenderwoche des Eintritts. Sie erfassen keine Unsicherheit aus der
+  Modellwahl. 2013 ist aus der Vorstudie bekannt, daher explorativ.
+
+Im ersten Lauf (Dukascopy Bid) waren 25 von 341 Fällen über sechs Stunden
+und 16 von 171 über 24 Stunden stark. H4 und D1 erhöhten den Brier-Fehler
+gegenüber H1 um 0,00377 bzw. 0,00981. Über sechs Stunden lag H1 nur
+0,00030 vor dem Uhrzeitmodell, das Intervall der Differenz enthält null.
+Es wurden weder Handelsrichtung noch Nettoerträge untersucht.
+
+### Bausteine und Tests
+
+`quiet_evolution.expansion_study` verwendet `stage0_bars` und
+`weekly_cluster_stats` für die Prognosestudie. `closed_context` richtet
+die neuen Spannenmerkmale mit `_asof_htf` aus. `onset_sample` bündelt die
+einzeln von `event_windows` gelieferten Fenster. `evolve_odds` nutzt
+`SimpleSepCMAES` für Log-Loss, die Handelsfitness in `cma_candidate_fitness`
+setzt dagegen Ausführungen voraus. `forecast_onsets` friert die geschätzten
+Wahrscheinlichkeitsmodelle ein, während `fit_ridge_session_baseline`
+Richtungssignale schätzt. In `test_quiet_evolution` ergänzen
+`test_context_waits_for_the_close_and_respects_gaps`,
+`test_pooled_onsets_purge_year_boundary_and_overlap` und
+`test_test_labels_never_change_probabilities_or_alerts` die Tests einzelner
+Katalogfenster um den gemeinsamen Kontext, das gepoolte Sample und die
+Unabhängigkeit der Prognosen von den Prüfergebnissen.
