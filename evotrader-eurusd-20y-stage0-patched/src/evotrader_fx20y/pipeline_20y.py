@@ -88,10 +88,11 @@ def _asof_htf(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Strikt kausaler MTF-Join: `htf.close_ts <= h1.close_ts` (`index_utc + 1h`)."""
     left = pd.DataFrame({"close_ts": index_utc + pd.Timedelta(hours=1)})
-    right = htf_bars[["close_ts", column]].sort_values("close_ts")
-    joined = pd.merge_asof(left, right, on="close_ts", direction="backward")
+    # Eigener Spaltenname: ein Join `on="close_ts"` verwirft den HTF-Zeitstempel und das Alter waere immer 0.
+    right = htf_bars[["close_ts", column]].rename(columns={"close_ts": "source_ts"}).sort_values("source_ts")
+    joined = pd.merge_asof(left, right, left_on="close_ts", right_on="source_ts", direction="backward")
     vals = joined[column].to_numpy(dtype=np.float64).copy()
-    age_h = ((left["close_ts"] - joined["close_ts"]).dt.total_seconds() / 3600.0).to_numpy(dtype=np.float64)
+    age_h = ((left["close_ts"] - joined["source_ts"]).dt.total_seconds() / 3600.0).to_numpy(dtype=np.float64)
     vals[(age_h > max_age_hours) | ~np.isfinite(age_h)] = np.nan
     return vals, age_h
 

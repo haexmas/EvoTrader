@@ -26,6 +26,23 @@ def test_context_waits_for_the_close_and_respects_gaps() -> None:
     assert np.isnan(frame.loc[t + pd.Timedelta(hours=5), "H4_30_drift"])
 
 
+def test_context_older_than_its_limit_is_dropped() -> None:
+    levels = {}
+    for name, h in (("H1", 1), ("H4", 4), ("D1", 24)):
+        idx = pd.date_range("2012-01-01", periods=720 // h, freq=f"{h}h", tz="UTC")
+        levels[name] = pd.DataFrame({"H": 3.0, "L": 1.0, "O": 2.0, "C": 2.0}, index=idx)
+    last = pd.Timestamp("2012-01-26", tz="UTC")
+    resumed = last + pd.Timedelta(hours=48)
+    for name in ("H4", "D1"):
+        index = levels[name].index
+        levels[name] = levels[name].loc[(index <= last) | (index >= resumed)]
+    frame = closed_context(levels)
+    for col, age in (("H4_30_drift", 4), ("D1_20_drift", 24)):
+        assert frame.loc[last + pd.Timedelta(hours=age), col] == 0
+        assert np.isnan(frame.loc[last + pd.Timedelta(hours=age + 1), col])
+        assert frame.loc[resumed, col] == 0
+
+
 def test_pooled_onsets_purge_year_boundary_and_overlap() -> None:
     idx = pd.date_range("2012-10-01", periods=4000, freq="h", tz="UTC")
     c = 1 + np.random.default_rng(42).normal(0, 0.001, len(idx)).cumsum(
