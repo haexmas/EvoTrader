@@ -28,7 +28,7 @@ Der über andere Paare trainierte EvoTrader-Richtungsansatz erzielte über 51 au
 
 ## Grenzen und Datenkorrektur
 
-Die Kontrollraten sind deskriptiv; überlappende Ereignisfenster bedeuten, dass der Vergleich keine Signifikanzprüfung darstellt. Die Daten stammen von einem Broker und fünf verwandten Währungspaaren; der finale Test deckt nur zwei Jahre ab. Spread ist berücksichtigt, zusätzliche Slippage und Kommission nicht. USDJPY wurde wegen erheblicher Datenlücken 2014–2017 ausgeschlossen; USDCHF wegen fehlender vollständiger gemeinsamer Historie.
+Die Kontrollraten sind deskriptiv; überlappende Ereignisfenster bedeuten, dass der Vergleich keine Signifikanzprüfung darstellt. Die Daten stammen von einem Broker und fünf verwandten Währungspaaren; der finale Test deckt nur zwei Jahre ab. Spread ist berücksichtigt, zusätzliche Slippage und Kommission nicht. Der Auswertungscode dieser Replikation ist nicht im Repository versioniert, die Zahlen lassen sich daher aus dem Repository allein nicht nachrechnen. USDJPY wurde wegen erheblicher Datenlücken 2014–2017 ausgeschlossen; USDCHF wegen fehlender vollständiger gemeinsamer Historie.
 
 Bei der ersten Auswertung der kostenbereinigten PnL wurden Pandas-Zeitstempel fälschlich als Nanosekunden interpretiert, obwohl sie in dieser Umgebung Mikrosekunden lieferten. Dadurch waren Ereignisse und OHLC-Kerzen falsch verknüpft. Alle zuvor gemeldeten kostenbereinigten PnL-Zahlen sind ungültig und werden durch die oben genannten korrigierten Werte ersetzt. Der Ereigniskatalog selbst und die zuvor berechneten Richtungs-AUC-Werte waren davon nicht betroffen.
 
