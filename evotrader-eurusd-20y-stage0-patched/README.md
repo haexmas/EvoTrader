@@ -23,8 +23,8 @@ Enthaelt sowohl die gepatchte 20-Jahres-Datenpipeline als auch die **explorative
 ```bash
 pip install -e ".[dev]"
 pytest
-# oder ohne pytest:
-python -m unittest discover -s tests -v
+# ohne pytest nur die unittest-Module (die test_quiet_*-Module brauchen pytest):
+python -m unittest -v tests.test_dst_and_causality tests.test_engine_and_cma
 
 # Stufe-0-Sandbox auf deinem lokalen Dukascopy-G10-H1-Datenordner starten:
 python scripts/run_stage0_2007_2013.py --data-dir /path/to/dukascopy_g10_h1 --out-dir results/stage0_2007_2013
@@ -139,10 +139,11 @@ pro Seed, werden gemittelt. Die lineare Kombination prüft additive Effekte.
   Kalenderwoche des Eintritts. Sie erfassen keine Unsicherheit aus der
   Modellwahl. 2013 ist aus der Vorstudie bekannt, daher explorativ.
 
-Im ersten Lauf (Dukascopy Bid) waren 25 von 341 Fällen über sechs Stunden
-und 16 von 171 über 24 Stunden stark. H4 und D1 erhöhten den Brier-Fehler
-gegenüber H1 um 0,00377 bzw. 0,00981. Über sechs Stunden lag H1 nur
-0,00030 vor dem Uhrzeitmodell, das Intervall der Differenz enthält null.
+Im Lauf mit Dukascopy Bid waren 22 von 268 Fällen über sechs Stunden
+und 14 von 145 über 24 Stunden stark. H4 und D1 erhöhten den Brier-Fehler
+gegenüber H1 um 0,00236 bzw. 0,00721. Über sechs Stunden enthält das
+Intervall dieser Differenz null. H1 und das Uhrzeitmodell liegen dort um
+weniger als 0,00003 auseinander.
 Es wurden weder Handelsrichtung noch Nettoerträge untersucht.
 
 ### Bausteine und Tests
