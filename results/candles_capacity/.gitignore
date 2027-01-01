@@ -1,5 +1,6 @@
 /raw/
 /local/
+/worker-results/
 __pycache__/
 *.so
 *.zip

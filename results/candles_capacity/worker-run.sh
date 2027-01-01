@@ -6,7 +6,7 @@ project_root=$(cd -- "$script_dir/../.." && pwd)
 work="$script_dir"
 python_env=${EVO_PYTHON:-/tmp/evo003}
 pairs=${PAIRS:-NZDUSD,USDCAD}
-output_dir=${OUTPUT_DIR:-worker-results/worker-2}
+output_dir=${OUTPUT_DIR:-raw/regime_models}
 
 source "$python_env/bin/activate"
 export LAB="$work"

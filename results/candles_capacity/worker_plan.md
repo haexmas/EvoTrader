@@ -16,6 +16,8 @@ Den H1-Trainingslauf für die rollenden und wachsenden Fenster parallel ausführ
 
 Kursdateien und bestehende Rohdaten bleiben lokal und werden nicht committet. Worker 2 braucht vier lokale Präfixdateien in `raw/`: je Paar H1 bis 2020 und bis Ende 2024. `worker_inputs.json` enthält nur die erwarteten SHA-256-Werte. Der Start bricht bei fehlenden oder abweichenden Dateien ab.
 
+Das GitHub-Repository ist öffentlich. Die Gewichte und sämtliche renditebezogenen Resultate bleiben deshalb in ignorierten lokalen Ordnern; veröffentlicht wird nur der technische Laufbericht. Die Modellgewichte gehen später privat per SSH oder über einen geschützten Dateiaustausch an den Hauptrechner.
+
 ## Ausführen
 
 1. Diesen Branch auf dem zweiten Laptop auschecken: `research/regime-window-worker`.
@@ -25,16 +27,15 @@ Kursdateien und bestehende Rohdaten bleiben lokal und werden nicht committet. Wo
 
    ```bash
    PAIRS=NZDUSD,USDCAD \
-   OUTPUT_DIR=worker-results/worker-2 \
    bash results/candles_capacity/worker-run.sh
    ```
 
-5. Nach erfolgreichem Abschluss prüfen, dass 48 `.npz`- und 48 `.json`-Dateien unter `results/candles_capacity/worker-results/worker-2/` liegen. In `worker-2-report.md` Laufzeit, Host, GPU/CUDA-Status und Fehler festhalten.
-6. Nur `worker-results/worker-2/` samt Bericht committen und auf diesen Branch pushen. `raw/`, `local/`, Kursdaten, virtuelle Umgebungen und Filterbibliotheken bleiben ausgeschlossen.
+5. Nach erfolgreichem Abschluss prüfen, dass 48 `.npz`- und 48 `.json`-Dateien unter `results/candles_capacity/raw/regime_models/` liegen. In `worker-2-report.md` Laufzeit, Host, GPU/CUDA-Status und Fehler festhalten. Keine Kennzahlen aus den Testjahren auswerten.
+6. Nur `worker-2-report.md` committen und auf diesen Branch pushen. Keine `.npz`-Gewichte, Kursdaten, Testresultate, virtuellen Umgebungen oder Filterbibliotheken veröffentlichen.
 
 ## Zusammenführen
 
-Der Hauptrechner committet seine Zellen ebenfalls in `worker-results/worker-1/`. Nach dem Worker-Commit werden beide Ordner mit `collect_regime_workers.py` nach `raw/regime_models/` zusammengeführt. Das Skript verweigert widersprüchliche Duplikate. Anschließend muss der Bestand genau 120 Gewichte und 120 Metadatendateien enthalten. Erst dann werden Gewichte eingefroren und die Jahresauswertung gestartet.
+Nach dem Worker-Commit überträgt der Hauptrechner die 48 Gewicht-/Metadatenpaare privat in `worker-results/worker-2/`. Seine eigenen Läufe liegen in `raw/regime_models/`. `collect_regime_workers.py` führt private Dateien zusammen und verweigert widersprüchliche Duplikate. Anschließend muss der Bestand genau 120 Gewichte und 120 Metadatendateien enthalten. Erst dann werden Gewichte eingefroren und die Jahresauswertung gestartet.
 
 ## Ergebnisgrenzen
 

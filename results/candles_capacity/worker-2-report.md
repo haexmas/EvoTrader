@@ -10,4 +10,4 @@
 - Fehlgeschlagene Zellen:
 - Besondere Laufbeobachtungen:
 
-Dieser Bericht dokumentiert die Ausführung. Er enthält keine Kursdaten oder nach Testjahren ausgewählten Ergebnisse.
+Dieser Bericht dokumentiert nur die Ausführung. Keine Gewichte, Kursdaten oder renditebezogenen Ergebnisse hier eintragen; das GitHub-Repository ist öffentlich.
