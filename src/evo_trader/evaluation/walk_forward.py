@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
+from functools import lru_cache
 
 import numpy as np
 
-from evo_trader.config import ExperimentConfig
+from evo_trader.config import ExperimentConfig, PolicyConfig
 from evo_trader.data.loader import OHLCVDataset
 from evo_trader.engine.backtest import make_backtest_kernels
 from evo_trader.engine.fitness import aggregate_population_fitness
@@ -21,6 +23,7 @@ from evo_trader.evaluation.walk_forward_splits import (
     _resolve_aux_train_end,
     build_walk_forward_splits,
 )
+from evo_trader.policies.candles import make_candle_policy
 from evo_trader.policies.mlp import (
     build_mlp_param_scales,
     decode_effective_deadband,
@@ -48,6 +51,23 @@ def _compute_max_drawdown_from_returns(log_returns: np.ndarray) -> float:
     return float(np.max(running_peak - cum_eq))
 
 
+@lru_cache(maxsize=2)
+def _policy_kernels(
+    n_mkt: int | None, hidden: int, deadband: float, evolve: bool
+) -> tuple[Callable, Callable, Callable, np.ndarray]:
+    """Bei CNNs ist die Fensterbreite dynamisch. Nur einmal pro Architektur kompilieren."""
+    if n_mkt is None:
+        policy, scales = make_candle_policy(
+            PolicyConfig(n_hidden=hidden, deadband=deadband, evolve_deadband=evolve)
+        )
+    else:
+        policy = make_mlp_policy(n_mkt, hidden, deadband, evolve)
+        scales = build_mlp_param_scales(n_mkt, hidden, evolve)
+    simulate, evaluate = make_backtest_kernels(policy, n_mkt, hidden, relative_pnl=n_mkt is None)
+    ensemble = make_ensemble_evaluator(policy, n_mkt, hidden, relative_pnl=n_mkt is None)
+    return simulate, evaluate, ensemble, scales
+
+
 def run_walk_forward(
     dataset: OHLCVDataset,
     cfg: ExperimentConfig,
@@ -70,7 +90,6 @@ def run_walk_forward(
     aux_prepared: list[PreparedMarketData] = [
         prepare_market_data(aux_ds, cfg) for aux_ds in (extra_train_datasets or [])
     ]
-    all_train_markets = [primary] + aux_prepared
 
     splits = build_walk_forward_splits(
         n_bars=dataset.n_bars,
@@ -83,23 +102,9 @@ def run_walk_forward(
         episode_len=wf.episode_len,
     )
 
-    n_mkt = primary.n_market_features
-    policy_fn = make_mlp_policy(
-        n_market_features=n_mkt,
-        n_hidden=pol_cfg.n_hidden,
-        deadband=pol_cfg.deadband,
-        evolve_deadband=pol_cfg.evolve_deadband,
-    )
-    simulate_episode_fn, evaluate_pop_fn = make_backtest_kernels(
-        policy_fn, n_market_features=n_mkt, n_hidden=pol_cfg.n_hidden
-    )
-    evaluate_ensemble_fn = make_ensemble_evaluator(
-        policy_fn, n_market_features=n_mkt, n_hidden=pol_cfg.n_hidden
-    )
-    param_scales = build_mlp_param_scales(
-        n_market_features=n_mkt,
-        n_hidden=pol_cfg.n_hidden,
-        evolve_deadband=pol_cfg.evolve_deadband,
+    simulate_episode_fn, evaluate_pop_fn, evaluate_ensemble_fn, param_scales = _policy_kernels(
+        None if pol_cfg.candle_lookback else primary.n_market_features,
+        pol_cfg.n_hidden, pol_cfg.deadband, pol_cfg.evolve_deadband,
     )
 
     fold_results: list[FoldResult] = []

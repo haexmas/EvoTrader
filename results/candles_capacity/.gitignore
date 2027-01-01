@@ -1,0 +1,5 @@
+/raw/
+/local/
+__pycache__/
+*.so
+*.zip

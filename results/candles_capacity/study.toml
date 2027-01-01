@@ -1,0 +1,26 @@
+[data]
+seed = 707
+[policy]
+candle_lookback = 512
+n_hidden = 8
+use_time_features = false
+[optimizer]
+kind = "ga"
+pop_size = 256
+n_generations = 36
+n_seeds = 3
+stagnation_gens = 0
+[walk_forward]
+warmup_bars = 512
+train_bars = 12000
+val_bars = 2500
+test_bars = 3000
+step_bars = 3000
+purge_bars = 128
+episode_len = 384
+episodes_per_gen = 6
+validation_anchor_eps = 10
+checkpoint_every = 6
+ensemble_size = 3
+[fitness]
+n_min = 4

@@ -24,16 +24,15 @@ def compute_open_to_open_returns(open_prices: np.ndarray) -> np.ndarray:
 
 def make_backtest_kernels(
     select_action_fn: Callable[[np.ndarray, np.ndarray, np.ndarray, int], int],
-    n_market_features: int = 13,
+    n_market_features: int | None = 13,
     n_hidden: int = 12,
+    relative_pnl: bool = False,
 ):
     """
     JIT-Factory: Kompiliert Episoden- und Populations-Kernels fuer jede beliebige Policy.
     Unterstuetzt Open[t+1]-Execution, dynamische ATR-Slippage, Session-/Broker-Spreads,
     Overnight-Swaps (Carry) und Freitags-Glattstellung (`force_flat_mask`).
     """
-    n_mkt = int(n_market_features)
-    n_in = n_mkt + 3
     n_hid = max(1, int(n_hidden))
 
     @njit
@@ -64,7 +63,8 @@ def make_backtest_kernels(
         lambda_min: float,
         close_on_end: bool = False,
     ) -> tuple[float, float, float, float, float, float, float]:
-        x_buf = np.empty(n_in, dtype=np.float64)
+        n_mkt = market_features.shape[1] if n_market_features is None else n_market_features
+        x_buf = np.empty(n_mkt + 3, dtype=np.float64)
         h_buf = np.empty(n_hid, dtype=np.float64)
 
         equity = 0.0
@@ -95,7 +95,8 @@ def make_backtest_kernels(
                 x_buf[n_mkt] = float(prev_pos)
                 x_buf[n_mkt + 1] = math.tanh(float(hold_bars) / 24.0)
                 unreal = float(prev_pos) * (close_prices[idx] - entry_price)
-                x_buf[n_mkt + 2] = math.tanh(unreal / (2.0 * atr14[idx] + 1e-8))
+                scale = entry_price * 0.01 if relative_pnl else 2.0 * atr14[idx] + 1e-8
+                x_buf[n_mkt + 2] = math.tanh(unreal / scale)
 
             if force_flat_mask[fill_idx]:
                 pos = 0

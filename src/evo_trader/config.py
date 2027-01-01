@@ -73,6 +73,7 @@ class PolicyConfig:
     use_time_features: bool = True
     deadband: float = 0.06
     evolve_deadband: bool = True
+    candle_lookback: int = 0  # 0 verwendet die bisherigen technischen Merkmale
 
 
 @dataclass
