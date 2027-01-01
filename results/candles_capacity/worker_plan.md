@@ -11,6 +11,7 @@ Den H1-Trainingslauf für die rollenden und wachsenden Fenster parallel ausführ
 - Die feste Architektur hat 188 Parameter, 128 Kerzen Rückblick, drei Seeds, 36 Generationen und fünf Episoden pro Generation. Das Budget bleibt gleich, obwohl dieser Worker nur zwei Paare bearbeitet.
 - Die Seeds hängen von der globalen Paarreihenfolge ab und sind unabhängig davon, welcher Rechner eine Zelle trainiert.
 - Die ersten Modelle auf Worker 1 wurden vor der Aufteilung mit allen fünf Paaren trainiert. Der Shard-Runner bewahrt ihre Seeds und den unveränderten Umfang von fünf Episoden pro Generation.
+- Worker 1 hat inzwischen alle 48 Zellen für EURUSD/GBPUSD und 24 AUDUSD-Zellen fertig. Außerdem ist `NZDUSD_H1_w3_Y2019` bereits fertig. Diese eine `.npz`- und `.json`-Datei privat nach `raw/regime_models/` auf Worker 2 kopieren; der Runner erkennt sie und überspringt sie. Worker 2 trainiert dadurch genau 47 neue Zellen und hat am Ende die erwarteten 48 NZDUSD/USDCAD-Zellen.
 
 ## Daten und Datenschutz
 
